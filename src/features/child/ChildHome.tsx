@@ -1,13 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppData } from "../../state/AppDataContext";
-import { listMonsters, listLedger } from "../../db/repository";
+import { listMonsters, listLedger, listRewardCoupons } from "../../db/repository";
 import type { Monster } from "../../types";
 import { ChildAvatar } from "../../components/ChildAvatar";
 import { PointsDisplay } from "../../components/PointsDisplay";
 import { BigButton } from "../../components/BigButton";
-import { MonsterRig } from "../../components/MonsterRig";
-import { DialogueBubble } from "../../components/DialogueBubble";
+import { SkyScene } from "../../components/SkyScene";
+import {
+  BookIcon,
+  CalendarIcon,
+  ChestIcon,
+  CoinIcon,
+  GearIcon,
+  GiftIcon,
+  HeartIcon,
+  ScrollIcon,
+  ShieldIcon,
+  SwordsIcon,
+  TicketIcon,
+} from "../../components/GameIcons";
+import { MonsterArt } from "../../components/MonsterArt";
 import { PointsCelebration } from "./PointsCelebration";
 
 function daysUntilWeekday(target: number): number {
@@ -22,15 +35,25 @@ export function ChildHome() {
   const { children, selectedChild, setSelectedChildId, settings } = useAppData();
   const navigate = useNavigate();
   const [monster, setMonster] = useState<Monster | null>(null);
+  const [lastDefeated, setLastDefeated] = useState<Monster | null>(null);
+  const [pendingCoupons, setPendingCoupons] = useState(0);
   const [todayPoints, setTodayPoints] = useState(0);
 
   useEffect(() => {
     (async () => {
       if (!selectedChild) return;
-      const monsters = await listMonsters(selectedChild.id);
+      const [monsters, ledger, coupons] = await Promise.all([
+        listMonsters(selectedChild.id),
+        listLedger(selectedChild.id),
+        listRewardCoupons(selectedChild.id),
+      ]);
       setMonster(monsters.find((m) => m.status === "挑戰中") ?? null);
+      const defeated = monsters
+        .filter((m) => m.status === "已擊倒")
+        .sort((a, b) => (b.defeatedAt ?? "").localeCompare(a.defeatedAt ?? ""));
+      setLastDefeated(defeated[0] ?? null);
+      setPendingCoupons(coupons.filter((c) => !c.redeemed).length);
 
-      const ledger = await listLedger(selectedChild.id);
       const todayStr = new Date().toDateString();
       const total = ledger
         .filter((e) => new Date(e.timestamp).toDateString() === todayStr && e.delta > 0)
@@ -41,89 +64,197 @@ export function ChildHome() {
 
   if (!selectedChild) {
     return (
-        <div className="screen">
-          <p className="text-muted">尚未建立孩子資料，請進入家長模式完成初始設定。</p>
+      <div className="child-page">
+        <div className="coming-soon">
+          <p>尚未建立孩子資料，請進入家長模式完成初始設定。</p>
+          <button className="primary-btn" onClick={() => navigate("/parent")}>
+            進入家長模式
+          </button>
         </div>
+      </div>
     );
   }
 
   const redemptionWeekday = selectedChild.redemptionWeekday ?? settings?.redemptionWeekday ?? null;
   const countdown = redemptionWeekday !== null ? daysUntilWeekday(redemptionWeekday) : null;
   const hpPercent = monster ? Math.round((monster.currentHp / monster.maxHp) * 100) : 0;
+  // 剛打倒怪獸、家長還沒派出下一隻：舞台上留著倒地的怪獸
+  const knockedOut = !monster ? lastDefeated : null;
+  const recordsPath = pendingCoupons > 0 ? "/child/records?tab=coupons" : "/child/records";
 
   return (
-    <div className="app-shell">
-      <div className="top-bar">
-        {children.length > 1 ? (
-          <select
-            value={selectedChild.id}
-            onChange={(e) => setSelectedChildId(e.target.value)}
-            style={{ width: "auto" }}
-          >
-            {children.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <span />
-        )}
-        <span className="spacer" />
-        <button className="gear-btn" onClick={() => navigate("/parent")} aria-label="家長模式">
-          ⚙️
-        </button>
-      </div>
+    <div className="child-world">
+      <section className="world-hero">
+        <SkyScene />
 
-      <div className="screen" style={{ paddingTop: 0 }}>
-        <div className="row">
-          <ChildAvatar avatar={selectedChild.avatar} size={64} />
-          <div>
-            <div style={{ fontWeight: 700, fontSize: 20 }}>{selectedChild.name}</div>
-            <PointsDisplay points={selectedChild.pointsCache} />
+        <header className="hud">
+          <div className="hud-pill hud-player">
+            <ChildAvatar avatar={selectedChild.avatar} size={36} />
+            {children.length > 1 ? (
+              <select
+                className="hud-select"
+                aria-label="切換孩子"
+                value={selectedChild.id}
+                onChange={(e) => setSelectedChildId(e.target.value)}
+              >
+                {children.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className="hud-name">{selectedChild.name}</span>
+            )}
           </div>
-        </div>
+          <span className="spacer" />
+          <div className="hud-pill hud-coins" aria-label={`目前有 ${selectedChild.pointsCache} 點`}>
+            <PointsDisplay points={selectedChild.pointsCache} variant="hud" />
+          </div>
+          <button className="hud-gear" onClick={() => navigate("/parent")} aria-label="家長模式">
+            <GearIcon />
+          </button>
+        </header>
 
-        <div className="card stack" style={{ alignItems: "center", textAlign: "center" }}>
-          {monster ? (
-            <>
-              <DialogueBubble monsterId={monster.avatar} />
-              <MonsterRig monsterId={monster.avatar} size={96} />
-              <h3>{monster.name}</h3>
-              <div className="hp-bar-track" style={{ maxWidth: 260 }}>
+        <div className="boss-stage">
+          <span className="stage-chip">{monster ? "今天的挑戰" : knockedOut ? "勝利！" : "冒險準備中"}</span>
+          <h1 className="game-title">
+            {monster ? `打倒${monster.name}！` : knockedOut ? `打倒${knockedOut.name}了！` : "怪獸還沒出現"}
+          </h1>
+          <div className={`boss-figure${knockedOut ? " is-ko" : ""}`}>
+            {monster ? (
+              <MonsterArt avatar={monster.avatar} mood={hpPercent < 30 ? "sad" : "idle"} />
+            ) : knockedOut ? (
+              <MonsterArt avatar={knockedOut.avatar} mood="ko" />
+            ) : (
+              <div className="boss-mystery">?</div>
+            )}
+          </div>
+          <div className="boss-shadow" />
+        </div>
+      </section>
+
+      <section className="boss-panel" aria-label="怪獸資訊">
+        {monster ? (
+          <>
+            <div className="boss-head">
+              <div>
+                <div className="boss-kicker">BOSS</div>
+                <div className="boss-name">{monster.name}</div>
+              </div>
+              <div className="hp-text" aria-label={`血量 ${monster.currentHp} / ${monster.maxHp}`}>
+                {monster.currentHp}
+                <small> / {monster.maxHp}</small>
+              </div>
+            </div>
+            <div className="hp-row">
+              <span className="hp-heart">
+                <HeartIcon />
+              </span>
+              <div className="hp-bar-track">
                 <div className="hp-bar-fill" style={{ width: `${hpPercent}%` }} />
               </div>
-              <p className="text-muted">
-                {monster.currentHp} / {monster.maxHp}
-              </p>
-              <button className="primary-btn" onClick={() => navigate("/child/battle")}>
-                去戰鬥！
+            </div>
+            <div className="attack-cost">
+              <CoinIcon />
+              每次攻擊花 {monster.costPerAttack} 點
+            </div>
+            <div className="reward-row">
+              <span className="reward-icon">
+                <ChestIcon />
+              </span>
+              <div>
+                <div className="reward-label">擊倒獎勵</div>
+                <div className="reward-text">{monster.reward}</div>
+              </div>
+            </div>
+            <button className="primary-btn battle-cta" onClick={() => navigate("/child/battle")}>
+              <SwordsIcon />
+              去戰鬥！
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="boss-empty-text">
+              {knockedOut ? "請爸爸媽媽派出下一隻怪獸，冒險繼續！" : "請爸爸媽媽新增一隻怪獸，冒險就能開始！"}
+            </p>
+            {pendingCoupons > 0 && (
+              <button className="primary-btn battle-cta" onClick={() => navigate("/child/records?tab=coupons")}>
+                <TicketIcon />
+                看我的獎勵券
               </button>
-            </>
-          ) : (
-            <p className="text-muted">目前沒有挑戰中的怪獸，請家長到「怪獸管理」新增。</p>
-          )}
-        </div>
+            )}
+          </>
+        )}
+      </section>
 
+      <section className="menu-zone">
+        <span className="section-tag">冒險選單</span>
+        <h2 className="section-title">今天想做什麼？</h2>
         <div className="big-button-grid">
-          <BigButton icon="⚔️" label="打怪獸" onClick={() => navigate("/child/battle")} />
-          <BigButton icon="📝" label="每日測驗" onClick={() => navigate("/child/quiz")} />
-          <BigButton icon="📚" label="讀書時間" onClick={() => navigate("/child/study")} />
-          <BigButton icon="🦸" label="英雄商店" onClick={() => navigate("/child/heroes")} />
-          <BigButton icon="🎁" label="獎品兌換" onClick={() => navigate("/child/prizes")} />
+          <BigButton
+            icon={<SwordsIcon />}
+            tone="#ff6b5b"
+            label="打怪獸"
+            caption="用點數攻擊怪獸"
+            onClick={() => navigate("/child/battle")}
+          />
+          <BigButton
+            icon={<BookIcon />}
+            tone="#7c6cf2"
+            label="每日測驗"
+            caption="答對題目拿點數"
+            onClick={() => navigate("/child/quiz")}
+          />
+          <BigButton
+            icon={<ShieldIcon />}
+            tone="#33c08f"
+            label="英雄商店"
+            caption="收集英雄和招式"
+            onClick={() => navigate("/child/heroes")}
+          />
+          <BigButton
+            icon={<GiftIcon />}
+            tone="#ffb72b"
+            label="獎品兌換"
+            caption="用點數換獎品"
+            onClick={() => navigate("/child/prizes")}
+          />
         </div>
-      </div>
+        <button className="record-banner" onClick={() => navigate(recordsPath)}>
+          <span className="badge-circle" style={{ "--tone": "#ff8a5b" } as CSSProperties} aria-hidden="true">
+            <TicketIcon />
+          </span>
+          <span className="record-banner-text">
+            <span className="record-banner-label">我的紀錄</span>
+            <span className="record-banner-caption">獎勵券、怪獸圖鑑、點數紀錄</span>
+          </span>
+          {pendingCoupons > 0 && <span className="count-pill">{pendingCoupons} 張券</span>}
+        </button>
+      </section>
 
-      <div className="bottom-info-bar">
-        <span>今日獲得 🪙{todayPoints}</span>
-        {countdown !== null && <span>{countdown === 0 ? "🎉 今天是兌獎日" : `兌獎倒數 ${countdown} 天`}</span>}
-        <button className="link-btn" onClick={() => navigate("/child/tasks")}>
+      <footer className="world-footer">
+        <div className="footer-chip">
+          <CoinIcon />
+          今日 <span className="num">+{todayPoints}</span>
+        </div>
+        {countdown !== null && (
+          <div className="footer-chip">
+            <CalendarIcon />
+            {countdown === 0 ? (
+              "今天兌獎！"
+            ) : (
+              <>
+                兌獎 <span className="num">{countdown}</span> 天
+              </>
+            )}
+          </div>
+        )}
+        <button className="footer-chip action" onClick={() => navigate("/child/tasks")}>
+          <ScrollIcon />
           我的任務
         </button>
-        <button className="link-btn" onClick={() => navigate("/child/records")}>
-          我的紀錄
-        </button>
-      </div>
+      </footer>
 
       <PointsCelebration />
     </div>

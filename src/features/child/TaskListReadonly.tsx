@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAppData } from "../../state/AppDataContext";
 import { listTasks, listDeductionRules } from "../../db/repository";
 import type { Task, DeductionRule } from "../../types";
+import { AlertIcon, BackIcon, CoinIcon, ScrollIcon } from "../../components/GameIcons";
 
 export function TaskListReadonly() {
   const { selectedChild } = useAppData();
@@ -19,34 +20,44 @@ export function TaskListReadonly() {
   }, [selectedChild]);
 
   return (
-    <div className="screen">
-      <div className="row">
-        <button className="link-btn" onClick={() => navigate(-1)}>
-          ← 返回
+    <div className="child-page">
+      <header className="page-header">
+        <button className="round-btn" onClick={() => navigate(-1)} aria-label="返回">
+          <BackIcon />
         </button>
-      </div>
-      <h2>📋 我的任務</h2>
-      <div className="stack">
-        {tasks.map((t) => (
-          <div key={t.id} className="task-card" style={{ cursor: "default" }}>
-            <span style={{ flex: 1 }}>{t.title}</span>
-            <span className="badge">+{t.points} 點</span>
-          </div>
-        ))}
-        {tasks.length === 0 && <p className="text-muted">目前沒有任務。</p>}
-      </div>
+        <h1 className="page-title">我的任務</h1>
+      </header>
 
-      <h2>⚠️ 扣點規則</h2>
-      <div className="stack">
-        {rules.map((r) => (
-          <div key={r.id} className="task-card" style={{ cursor: "default" }}>
-            <span style={{ flex: 1 }}>{r.title}</span>
-            <span className="badge" style={{ background: "var(--color-danger)" }}>
-              -{r.points} 點
-            </span>
-          </div>
-        ))}
-        {rules.length === 0 && <p className="text-muted">目前沒有扣點規則。</p>}
+      <div className="page-body">
+        <span className="section-tag">做到就能得點數</span>
+        <div className="quest-list">
+          {tasks.map((t) => (
+            <div key={t.id} className="quest-card">
+              <span className="quest-icon">
+                <ScrollIcon />
+              </span>
+              <span className="quest-title">{t.title}</span>
+              <span className="quest-reward">
+                <CoinIcon />+{t.points}
+              </span>
+            </div>
+          ))}
+          {tasks.length === 0 && <p className="empty-note">目前沒有任務。</p>}
+        </div>
+
+        <span className="section-tag danger">要小心的事</span>
+        <div className="quest-list">
+          {rules.map((r) => (
+            <div key={r.id} className="quest-card">
+              <span className="quest-icon">
+                <AlertIcon />
+              </span>
+              <span className="quest-title">{r.title}</span>
+              <span className="quest-reward minus">-{r.points}</span>
+            </div>
+          ))}
+          {rules.length === 0 && <p className="empty-note">目前沒有扣點規則。</p>}
+        </div>
       </div>
     </div>
   );

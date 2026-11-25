@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { BackspaceIcon } from "./GameIcons";
 
 interface PinPadProps {
   value: string;
@@ -36,8 +37,8 @@ export function PinPad({ value, length = 4, onChange, onComplete }: PinPadProps)
             {d}
           </button>
         ))}
-        <button onClick={backspace} type="button" aria-label="刪除">
-          ⌫
+        <button className="pin-del" onClick={backspace} type="button" aria-label="刪除">
+          <BackspaceIcon />
         </button>
         <button onClick={() => press("0")} type="button">
           0

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { CoinIcon } from "./GameIcons";
 
 interface PointsDisplayProps {
   points: number;
+  variant?: "default" | "hud";
 }
 
 // 點數變動時做簡單的數字滾動動畫（立即回饋原則）。
-export function PointsDisplay({ points }: PointsDisplayProps) {
+export function PointsDisplay({ points, variant = "default" }: PointsDisplayProps) {
   const [displayValue, setDisplayValue] = useState(points);
   const prevRef = useRef(points);
 
@@ -31,8 +33,10 @@ export function PointsDisplay({ points }: PointsDisplayProps) {
   }, [points]);
 
   return (
-    <div className="points-display">
-      <span className="coin">🪙</span>
+    <div className={`points-display ${variant}`}>
+      <span className="coin">
+        <CoinIcon />
+      </span>
       <span className="value">{displayValue}</span>
     </div>
   );

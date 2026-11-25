@@ -4,35 +4,38 @@ import { APP_NAME, PRODUCER } from "./appInfo";
 import { SetupWizard } from "./features/setupWizard/SetupWizard";
 import { ChildHome } from "./features/child/ChildHome";
 import { TaskListReadonly } from "./features/child/TaskListReadonly";
-import { Battle } from "./features/child/Battle";
-import { HeroShop } from "./features/child/HeroShop";
-import { Quiz } from "./features/child/Quiz";
-import { StudyTimer } from "./features/child/StudyTimer";
-import { PrizeRedeem } from "./features/child/PrizeRedeem";
-import { MyRecords } from "./features/child/MyRecords";
+import { ComingSoon } from "./features/child/stubs/ComingSoon";
 import { PinGate } from "./features/parent/PinGate";
 import { ParentLayout } from "./features/parent/ParentLayout";
 import { ParentHome } from "./features/parent/ParentHome";
 import { TaskManager } from "./features/parent/TaskManager";
-import { MonsterManager } from "./features/parent/MonsterManager";
-import { HeroManager } from "./features/parent/HeroManager";
-import { QuizManager } from "./features/parent/QuizManager";
-import { PrizeManager } from "./features/parent/PrizeManager";
 import { ChildManager } from "./features/parent/ChildManager";
-import { StatsPage } from "./features/parent/StatsPage";
 import { SettingsPage } from "./features/parent/SettingsPage";
 import { AboutPage } from "./features/parent/AboutPage";
+import { BattlePreview } from "./features/parent/BattlePreview";
+import { MonsterManager } from "./features/parent/MonsterManager";
+import { CouponManager } from "./features/parent/CouponManager";
+import { RecordsPage } from "./features/child/RecordsPage";
+import { BattlePage } from "./features/battle/BattlePage";
+import { HeroShopPage } from "./features/heroes/HeroShopPage";
+import { HeroManager } from "./features/parent/HeroManager";
+import { AvatarIcon } from "./content/avatarRegistry";
+import { BookIcon, GiftIcon } from "./components/GameIcons";
 
 function SplashScreen() {
   return (
-    <div className="app-shell" style={{ alignItems: "center", justifyContent: "center", display: "flex" }}>
-      <div style={{ textAlign: "center" }}>
-        <div style={{ fontSize: 72 }}>🍊</div>
-        <h1>{APP_NAME}</h1>
-        <p className="text-muted" style={{ marginTop: 24 }}>
-          製作人 {PRODUCER}
-        </p>
+    <div className="app-shell splash">
+      <div className="splash-stars" aria-hidden="true" />
+      <div className="splash-mascot">
+        <AvatarIcon id="mascot-yuzu" />
       </div>
+      <h1 className="game-title splash-title">{APP_NAME}</h1>
+      <div className="splash-loading" aria-label="載入中">
+        <span />
+        <span />
+        <span />
+      </div>
+      <p className="splash-producer">製作人 {PRODUCER}</p>
     </div>
   );
 }
@@ -59,12 +62,11 @@ function App() {
       <Routes>
         <Route path="/" element={<ChildHome />} />
         <Route path="/child/tasks" element={<TaskListReadonly />} />
-        <Route path="/child/battle" element={<Battle />} />
-        <Route path="/child/quiz" element={<Quiz />} />
-        <Route path="/child/study" element={<StudyTimer />} />
-        <Route path="/child/heroes" element={<HeroShop />} />
-        <Route path="/child/prizes" element={<PrizeRedeem />} />
-        <Route path="/child/records" element={<MyRecords />} />
+        <Route path="/child/battle" element={<BattlePage />} />
+        <Route path="/child/records" element={<RecordsPage />} />
+        <Route path="/child/quiz" element={<ComingSoon icon={<BookIcon />} tone="#7c6cf2" title="每日測驗" />} />
+        <Route path="/child/heroes" element={<HeroShopPage />} />
+        <Route path="/child/prizes" element={<ComingSoon icon={<GiftIcon />} tone="#ffb72b" title="獎品兌換" />} />
 
         <Route path="/parent" element={<PinGate />}>
           <Route element={<ParentLayout />}>
@@ -72,10 +74,9 @@ function App() {
             <Route path="tasks" element={<TaskManager />} />
             <Route path="monsters" element={<MonsterManager />} />
             <Route path="heroes" element={<HeroManager />} />
-            <Route path="quiz" element={<QuizManager />} />
-            <Route path="prizes" element={<PrizeManager />} />
+            <Route path="coupons" element={<CouponManager />} />
             <Route path="children" element={<ChildManager />} />
-            <Route path="stats" element={<StatsPage />} />
+            <Route path="preview" element={<BattlePreview />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="about" element={<AboutPage />} />
           </Route>

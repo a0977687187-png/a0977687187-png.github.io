@@ -1,38 +1,56 @@
-import { getAll, getById, put, putMany } from "../db/database";
+import { getDb } from "../db/database";
 import { CORE_HEROES, CORE_SKILLS } from "./heroesSeed";
-import { CORE_QUESTIONS } from "./questionsSeed";
-import type { ContentPack, Hero, Skill, Question } from "../types";
+import type { ContentPack, Hero, Skill } from "../types";
 
 const CORE_PACK_ID = "core";
-// 版本提升代表 core 包本身新增了內容。以 packId+version 判斷是否需要重新比對，
-// 符合 8.2「以 packId+version 增量合併、不覆蓋玩家資料」原則：只新增缺少的資料，
-// 已存在的資料（含家長之後可能調整過的價格、停用設定等）不會被覆蓋。
-const CORE_PACK_VERSION = "1.6.0"; // 1.6.0：題庫擴充第三批（每格再 +25 題，累計每格 75 題）
+// 1.0.0：M1 初版（只有阿光）；1.1.0：M4 補齊 6 位英雄與 12 個招式
+const CORE_PACK_VERSION = "1.1.0";
 
+/**
+ * 灌入／升級內建 core 內容包，依說明書 8.2「以 packId＋version 增量合併」：
+ * - 版本相同就什麼都不做。
+ * - 只新增缺少的英雄與招式；已經存在的資料保留家長的設定（價格、上下架、解鎖點數），
+ *   唯一會補的是英雄新加入的招式 id。
+ * - 不碰玩家資料（擁有的英雄、解鎖的招式、點數）。
+ * 之後 M6 會擴充成通用的內容包匯入函式。
+ */
 export async function ensureCoreContentSeeded(): Promise<void> {
-  const existingPack = await getById<ContentPack>("contentPacks", CORE_PACK_ID);
-  if (existingPack && existingPack.version === CORE_PACK_VERSION) return;
+  const db = await getDb();
+  const existingPack = (await db.get("contentPacks", CORE_PACK_ID)) as ContentPack | undefined;
+  if (existingPack?.version === CORE_PACK_VERSION) return;
 
-  // 題庫有上千筆，逐筆檢查、逐筆寫入在同步版會是上千次雲端來回（要等好幾分鐘）。
-  // 改成每個 store 只整批讀一次既有 id，缺少的部分再整批寫入（putMany 內部會分批送出）。
-  const existingHeroIds = new Set((await getAll<Hero>("heroes")).map((h) => h.id));
-  const existingSkillIds = new Set((await getAll<Skill>("skills")).map((s) => s.id));
-  const existingQuestionIds = new Set((await getAll<Question>("questions")).map((q) => q.id));
+  const tx = db.transaction(["heroes", "skills", "contentPacks"], "readwrite");
+  const heroStore = tx.objectStore("heroes");
+  const skillStore = tx.objectStore("skills");
 
-  const missingHeroes = CORE_HEROES.filter((h) => !existingHeroIds.has(h.id));
-  const missingSkills = CORE_SKILLS.filter((s) => !existingSkillIds.has(s.id));
-  const missingQuestions = CORE_QUESTIONS.filter((q) => !existingQuestionIds.has(q.id));
+  for (const skill of CORE_SKILLS) {
+    const existing = (await skillStore.get(skill.id)) as Skill | undefined;
+    if (!existing) await skillStore.put(skill);
+  }
 
-  if (missingHeroes.length) await putMany("heroes", missingHeroes);
-  if (missingSkills.length) await putMany("skills", missingSkills);
-  if (missingQuestions.length) await putMany("questions", missingQuestions);
+  for (const hero of CORE_HEROES) {
+    const existing = (await heroStore.get(hero.id)) as Hero | undefined;
+    if (!existing) {
+      await heroStore.put(hero);
+      continue;
+    }
+    const missing = hero.skillIds.filter((id) => !existing.skillIds.includes(id));
+    if (missing.length > 0 || existing.intro === undefined) {
+      await heroStore.put({
+        ...existing,
+        skillIds: [...existing.skillIds, ...missing],
+        intro: existing.intro ?? hero.intro,
+      });
+    }
+  }
 
   const pack: ContentPack = {
     packId: CORE_PACK_ID,
     name: "初版內建內容",
     version: CORE_PACK_VERSION,
     installedAt: existingPack?.installedAt ?? new Date().toISOString(),
-    active: true,
+    active: existingPack?.active ?? true,
   };
-  await put("contentPacks", pack);
+  await tx.objectStore("contentPacks").put(pack);
+  await tx.done;
 }

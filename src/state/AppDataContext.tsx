@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { Child, Settings } from "../types";
-import { listChildren, getSettings, ensureSettingsExist } from "../db/repository";
+import { listChildren, getSettings } from "../db/repository";
 import { ensureCoreContentSeeded } from "../content/seed";
 
 export interface CelebrationPayload {
@@ -51,7 +51,6 @@ export function AppDataProvider({ children: reactChildren }: { children: ReactNo
   useEffect(() => {
     (async () => {
       try {
-        await ensureSettingsExist();
         await ensureCoreContentSeeded();
       } catch (err) {
         console.error("內容包種子資料初始化失敗", err);

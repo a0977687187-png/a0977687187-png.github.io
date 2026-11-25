@@ -3,10 +3,10 @@ import { useNavigate } from "react-router-dom";
 import type { AgeGroup, TaskType } from "../../types";
 import { TASK_TEMPLATES } from "../../content/taskTemplates";
 import { MONSTER_DESIGNS } from "../../content/monsterDesigns";
-import { updateSettings, createChild, createTask, createMonster, ensureStarterHeroes } from "../../db/repository";
+import { updateSettings, createChild, createTask, createMonster } from "../../db/repository";
 import { useAppData } from "../../state/AppDataContext";
 import { ChildAvatar } from "../../components/ChildAvatar";
-import { MonsterRig } from "../../components/MonsterRig";
+import { AvatarIcon } from "../../content/avatarRegistry";
 
 const AVATAR_OPTIONS = ["🦁", "🐯", "🐰", "🐻", "🐼", "🐨", "🦊", "🐶", "🐱", "🦄", "🐸", "🐵"];
 const AGE_GROUPS: AgeGroup[] = ["幼稚園", "小一小二", "小三小四", "小五小六"];
@@ -86,7 +86,6 @@ export function SetupWizard() {
   async function submitChild() {
     if (!childName.trim()) return;
     const child = await createChild({ name: childName.trim(), ageGroup, avatar, redemptionWeekday: 0 });
-    await ensureStarterHeroes(child.id);
     setChildId(child.id);
     setSelectedChildId(child.id);
     setTemplates(
@@ -114,7 +113,7 @@ export function SetupWizard() {
         childId,
         title: t.title,
         type: t.type,
-        points: Math.min(20, Math.max(1, Math.round(Number(t.points)) || 1)),
+        points: t.points,
         reinforceMode: "連續",
         intermittentRate: 0.6,
         dailyLimit: 1,
@@ -131,8 +130,9 @@ export function SetupWizard() {
       childId,
       name: design.name,
       avatar: design.avatar,
-      maxHp: Math.max(1, Math.round(Number(maxHp)) || 1),
-      costPerAttack: Math.max(1, Math.round(Number(costPerAttack)) || 1),
+      designId: design.designId,
+      maxHp,
+      costPerAttack,
       reward: reward.trim() || "神秘小獎勵",
       status: "挑戰中",
     });
@@ -155,7 +155,10 @@ export function SetupWizard() {
 
       {step === "welcome" && (
         <div className="stack card" style={{ textAlign: "center", marginTop: 40 }}>
-          <h1>🍊 柚子集點大冒險</h1>
+          <div style={{ width: 132, height: 140, margin: "0 auto" }}>
+            <AvatarIcon id="mascot-yuzu" />
+          </div>
+          <h1>柚子集點大冒險</h1>
           <p className="text-muted">歡迎使用！讓我們花幾分鐘完成初始設定。</p>
           <button className="primary-btn" onClick={goWelcomeNext}>
             開始設定
@@ -291,7 +294,9 @@ export function SetupWizard() {
                   background: "white",
                 }}
               >
-                <MonsterRig monsterId={d.avatar} size={48} />
+                <div style={{ width: 48, height: 48 }}>
+                  <AvatarIcon id={d.avatar} />
+                </div>
                 <span style={{ fontSize: 12 }}>{d.name}</span>
               </button>
             ))}

@@ -3,8 +3,6 @@ export type AgeGroup = "幼稚園" | "小一小二" | "小三小四" | "小五�
 export type TaskType = "改掉壞習慣" | "培養好習慣" | "學習愛好" | "家事協助";
 export type ReinforceMode = "連續" | "間歇";
 
-export type QuizSubject = "國語" | "英語" | "數學" | "安全宣導" | "禮貌品格";
-
 export interface Child {
   id: string;
   name: string;
@@ -12,8 +10,6 @@ export interface Child {
   avatar: string; // emoji or base64
   pointsCache: number; // cached total, derived from pointLedger
   redemptionWeekday?: number; // 0-6, 週日=0；固定兌獎日
-  quizSubjects?: QuizSubject[]; // 家長勾選要出的科目，undefined = 全部
-  quizDaily?: { date: string; usedQuestionIds: string[]; rounds: number }; // 當日去重與回合數
   createdAt: string;
 }
 
@@ -39,7 +35,7 @@ export interface DeductionRule {
   createdAt: string;
 }
 
-export type LedgerRefType = "task" | "attack" | "quiz" | "purchase" | "redeem" | "adjust" | "deduction" | "study";
+export type LedgerRefType = "task" | "attack" | "quiz" | "purchase" | "redeem" | "adjust" | "deduction";
 
 export interface PointLedgerEntry {
   id: string;
@@ -56,10 +52,12 @@ export interface Monster {
   childId: string;
   name: string;
   avatar: string; // 內建怪獸 id 或上傳圖片 base64
+  designId?: string; // 內建怪獸設計 id（決定戰鬥場景）；初版資料沒有這欄
   maxHp: number;
   costPerAttack: number;
   reward: string;
   status: "排隊中" | "挑戰中" | "已擊倒";
+  queueOrder?: number; // 關卡排隊順序，數字小的先上場（只對「排隊中」有意義）
   currentHp: number;
   defeatedAt?: string;
   createdAt: string;
@@ -68,12 +66,14 @@ export interface Monster {
 export interface Hero {
   id: string;
   name: string;
-  avatar: string;
-  price: number;
+  avatar: string; // 內建英雄的 avatarRegistry id，或家長上傳圖片的 data URL
+  price: number; // 購買所需點數，家長可修改
   skillIds: string[];
-  defaultSkillId: string;
-  packId: string;
-  active?: boolean; // 家長可下架，undefined 視為上架中
+  defaultSkillId: string; // 隨英雄附贈、一定能用的招式
+  packId: string; // "core" 為初版內建；家長自訂英雄為 "custom"
+  active: boolean; // 上架中。下架後商店不再販售，已經買到的孩子照常使用（schemaVersion 2 新增）
+  intro?: string; // 一句話介紹（造型概念），顯示在商店
+  createdAt?: string; // 家長自訂英雄的建立時間（排序用）
 }
 
 export interface Skill {
@@ -81,10 +81,9 @@ export interface Skill {
   name: string;
   effectColor: string;
   animationType: "slash" | "punch" | "beam" | "spin" | "magic" | "throw";
-  particleShape: "star" | "heart" | "bubble" | "bolt" | "flame" | "leaf" | "note" | "boom";
+  particleShape: "star" | "heart" | "bubble" | "bolt" | "flame";
   unlockCost: number;
   packId: string;
-  burstText?: string; // 命中時彈出的爆擊字（如 "SHRED!"、"BOOM!"），不填則不顯示
 }
 
 export interface HeroOwnership {
@@ -110,13 +109,12 @@ export interface Prize {
   cost: number;
   stock?: number;
   active: boolean;
-  immediateRedeem?: boolean; // true = 不受每週固定兌獎日限制，隨時可兌換
 }
 
 export interface Question {
   id: string;
   ageGroup: AgeGroup;
-  subject: QuizSubject;
+  subject: "國語" | "英語" | "數學" | "安全宣導" | "禮貌品格";
   question: string;
   options: string[];
   answerIndex: number;
@@ -130,15 +128,9 @@ export interface RewardCoupon {
   monsterId: string;
   monsterName: string;
   reward: string;
+  redeemed: boolean;
+  redeemedAt?: string; // 家長標記「已兌現」的時間
   createdAt: string;
-}
-
-export interface QuizAttempt {
-  id: string;
-  childId: string;
-  subject: QuizSubject;
-  correct: boolean;
-  timestamp: string;
 }
 
 export interface ContentPack {
@@ -162,11 +154,4 @@ export interface Settings {
   soundEnabled: boolean;
   redemptionWeekday: number | null; // 全域預設兌獎日（0=週日）
   setupCompleted: boolean;
-  quizRoundsPerDay?: number; // 每天可作答回合數 1~3，預設 1
-  quizFullScorePoints?: number; // 5 題全對的獎勵點數，預設 5
-  quizPerCorrectPoints?: number; // 答對 3~4 題時每題點數，預設 1
-  quizFullScoreOnly?: boolean; // true = 全對才給點，預設 false
-  studyMinutes?: number; // 讀書計時一次要讀幾分鐘，預設 15
-  studyPoints?: number; // 讀書計時達成獎勵點數，預設 5
-  studyDailyLimit?: number; // 每天最多可完成幾次讀書計時，預設 2
 }

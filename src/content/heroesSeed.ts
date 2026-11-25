@@ -1,211 +1,107 @@
 import type { Hero, Skill } from "../types";
 
-// 六位內建英雄與招式的種子資料（視覺資料在 pixelHeroes.ts）。阿光免費作為初始英雄，
-// 其餘 5 位可在英雄商店用點數購買，價格為建議預設值，家長之後可在商店管理調整。
+// 初版內建（core 內容包）的英雄與招式，說明書第 5 節。
+// 每位英雄有一招「招牌招式」隨英雄附贈（unlockCost 0），另外一招要用點數解鎖。
+// 招式 = 動畫模板 × 特效色 × 粒子形狀：新增招式只要在這裡加一筆資料，不需要改戰鬥動畫程式（說明書 3.4、8.1）。
+// 英雄插畫在 avatarRegistry 以 avatar id 註冊；價格與解鎖點數是預設值，家長可以在「英雄商店」分頁修改。
+
+/** 每個孩子一開始就擁有的初始英雄（說明書 3.4） */
+export const STARTER_HERO_ID = "hero-aguang";
+
+/** 家長自訂英雄與招式的 packId */
+export const CUSTOM_PACK_ID = "custom";
+
+/** 自訂英雄名字的長度上限 */
+export const CUSTOM_HERO_NAME_MAX = 10;
+/** 自訂招式名的長度上限：戰鬥字卡是 27px 一行，8 個字在 320px 的手機上還放得下 */
+export const CUSTOM_SKILL_NAME_MAX = 8;
+
 export const CORE_SKILLS: Skill[] = [
-  {
-    id: "skill-genki-slash",
-    name: "元氣斬！",
-    effectColor: "#F1C40F",
-    animationType: "slash",
-    particleShape: "star",
-    unlockCost: 0,
-    packId: "core",
-  },
-  {
-    id: "skill-caramel-shuriken",
-    name: "焦糖手裡劍！",
-    effectColor: "#F4A261",
-    animationType: "throw",
-    particleShape: "bubble",
-    unlockCost: 0,
-    packId: "core",
-  },
-  {
-    id: "skill-meteor-wish",
-    name: "流星許願擊！",
-    effectColor: "#9B5DE5",
-    animationType: "magic",
-    particleShape: "heart",
-    unlockCost: 0,
-    packId: "core",
-  },
-  {
-    id: "skill-rocket-punch",
-    name: "火箭飛拳！",
-    effectColor: "#4EA8DE",
-    animationType: "punch",
-    particleShape: "bolt",
-    unlockCost: 0,
-    packId: "core",
-  },
-  {
-    id: "skill-bubble-breath",
-    name: "泡泡龍息！",
-    effectColor: "#52B788",
-    animationType: "beam",
-    particleShape: "bubble",
-    unlockCost: 0,
-    packId: "core",
-  },
-  {
-    id: "skill-paw-flurry",
-    name: "肉球連打！",
-    effectColor: "#D62828",
-    animationType: "punch",
-    particleShape: "heart",
-    unlockCost: 0,
-    packId: "core",
-  },
-  // ---------- 英雄商店擴充包（見 MAPLE_UI_GUIDE.md）----------
-  {
-    id: "skill-shadow-shred",
-    name: "影襲割裂斬！",
-    effectColor: "#1fd1ff",
-    animationType: "slash",
-    particleShape: "bolt",
-    unlockCost: 0,
-    packId: "core",
-    burstText: "SHRED!",
-  },
-  {
-    id: "skill-bamboo-fists",
-    name: "竹林百裂拳！",
-    effectColor: "#52B788",
-    animationType: "punch",
-    particleShape: "leaf",
-    unlockCost: 0,
-    packId: "core",
-  },
-  {
-    id: "skill-symphony-blade",
-    name: "音波聖劍破！",
-    effectColor: "#F15BB5",
-    animationType: "magic",
-    particleShape: "note",
-    unlockCost: 0,
-    packId: "core",
-  },
-  {
-    id: "skill-yuzu-cannon",
-    name: "柚子極限轟炸！",
-    effectColor: "#39d353",
-    animationType: "beam",
-    particleShape: "boom",
-    unlockCost: 0,
-    packId: "core",
-    burstText: "BOOM!",
-  },
-  {
-    id: "skill-star-dragon",
-    name: "星海狂龍破！",
-    effectColor: "#9b5dff",
-    animationType: "slash",
-    particleShape: "star",
-    unlockCost: 0,
-    packId: "core",
-  },
+  // 小勇者阿光
+  { id: "skill-genki-slash", name: "元氣斬！", effectColor: "#f7c948", animationType: "slash", particleShape: "star", unlockCost: 0, packId: "core" },
+  { id: "skill-pan-whirl", name: "平底鍋大迴旋！", effectColor: "#ff9f1c", animationType: "spin", particleShape: "star", unlockCost: 15, packId: "core" },
+  // 布丁忍者
+  { id: "skill-caramel-shuriken", name: "焦糖手裡劍！", effectColor: "#ff8a2a", animationType: "throw", particleShape: "star", unlockCost: 0, packId: "core" },
+  { id: "skill-pudding-wobble", name: "搖搖布丁斬！", effectColor: "#ffc94a", animationType: "slash", particleShape: "bubble", unlockCost: 20, packId: "core" },
+  // 星星魔法師
+  { id: "skill-wish-meteor", name: "流星許願擊！", effectColor: "#8b6cf2", animationType: "magic", particleShape: "star", unlockCost: 0, packId: "core" },
+  { id: "skill-rainbow-ray", name: "彩虹星光砲！", effectColor: "#ff6fb5", animationType: "beam", particleShape: "heart", unlockCost: 20, packId: "core" },
+  // 機器狗汪答
+  { id: "skill-rocket-fist", name: "火箭飛拳！", effectColor: "#4f9bf0", animationType: "punch", particleShape: "bolt", unlockCost: 0, packId: "core" },
+  { id: "skill-bone-boomerang", name: "骨頭迴力鏢！", effectColor: "#2fc4e8", animationType: "throw", particleShape: "bolt", unlockCost: 25, packId: "core" },
+  // 恐龍寶貝噴噴
+  { id: "skill-bubble-breath", name: "泡泡龍息！", effectColor: "#33c08f", animationType: "beam", particleShape: "bubble", unlockCost: 0, packId: "core" },
+  { id: "skill-tail-whirl", name: "恐龍尾巴甩！", effectColor: "#8ccf3c", animationType: "spin", particleShape: "flame", unlockCost: 25, packId: "core" },
+  // 貓咪超人喵俠
+  { id: "skill-paw-rush", name: "肉球連打！", effectColor: "#ef4a4f", animationType: "spin", particleShape: "heart", unlockCost: 0, packId: "core" },
+  { id: "skill-meow-claw", name: "喵喵閃電爪！", effectColor: "#ff5d8f", animationType: "slash", particleShape: "bolt", unlockCost: 30, packId: "core" },
 ];
 
 export const CORE_HEROES: Hero[] = [
   {
-    id: "hero-aguang",
+    id: STARTER_HERO_ID,
     name: "小勇者阿光",
     avatar: "hero-aguang",
     price: 0,
-    skillIds: ["skill-genki-slash"],
+    skillIds: ["skill-genki-slash", "skill-pan-whirl"],
     defaultSkillId: "skill-genki-slash",
     packId: "core",
+    active: true,
+    intro: "戴著平底鍋頭盔、揮舞木劍的小勇者。",
   },
   {
     id: "hero-pudding-ninja",
     name: "布丁忍者",
     avatar: "hero-pudding-ninja",
-    price: 40,
-    skillIds: ["skill-caramel-shuriken"],
+    price: 30,
+    skillIds: ["skill-caramel-shuriken", "skill-pudding-wobble"],
     defaultSkillId: "skill-caramel-shuriken",
     packId: "core",
+    active: true,
+    intro: "戴著布丁頭巾的忍者貓，身手Ｑ彈又敏捷。",
   },
   {
-    id: "hero-star-wizard",
+    id: "hero-star-mage",
     name: "星星魔法師",
-    avatar: "hero-star-wizard",
-    price: 60,
-    skillIds: ["skill-meteor-wish"],
-    defaultSkillId: "skill-meteor-wish",
+    avatar: "hero-star-mage",
+    price: 40,
+    skillIds: ["skill-wish-meteor", "skill-rainbow-ray"],
+    defaultSkillId: "skill-wish-meteor",
     packId: "core",
+    active: true,
+    intro: "揮一揮星星法杖，就能召喚許願流星。",
   },
   {
-    id: "hero-robo-dog",
+    id: "hero-robo-wanda",
     name: "機器狗汪答",
-    avatar: "hero-robo-dog",
+    avatar: "hero-robo-wanda",
     price: 50,
-    skillIds: ["skill-rocket-punch"],
-    defaultSkillId: "skill-rocket-punch",
+    skillIds: ["skill-rocket-fist", "skill-bone-boomerang"],
+    defaultSkillId: "skill-rocket-fist",
     packId: "core",
+    active: true,
+    intro: "圓滾滾的藍色機器狗，鐵拳像火箭一樣快。",
   },
   {
-    id: "hero-baby-dino",
+    id: "hero-dino-penpen",
     name: "恐龍寶貝噴噴",
-    avatar: "hero-baby-dino",
-    price: 45,
-    skillIds: ["skill-bubble-breath"],
+    avatar: "hero-dino-penpen",
+    price: 60,
+    skillIds: ["skill-bubble-breath", "skill-tail-whirl"],
     defaultSkillId: "skill-bubble-breath",
     packId: "core",
+    active: true,
+    intro: "背著書包上學的小暴龍，會噴出泡泡龍息。",
   },
   {
-    id: "hero-cat-hero",
+    id: "hero-cat-meowxia",
     name: "貓咪超人喵俠",
-    avatar: "hero-cat-hero",
-    price: 70,
-    skillIds: ["skill-paw-flurry"],
-    defaultSkillId: "skill-paw-flurry",
-    packId: "core",
-  },
-  // ---------- 英雄商店擴充包（見 MAPLE_UI_GUIDE.md）----------
-  {
-    id: "hero-yoru",
-    name: "幽靈刺客小夜",
-    avatar: "hero-yoru",
+    avatar: "hero-cat-meowxia",
     price: 80,
-    skillIds: ["skill-shadow-shred"],
-    defaultSkillId: "skill-shadow-shred",
+    skillIds: ["skill-paw-rush", "skill-meow-claw"],
+    defaultSkillId: "skill-paw-rush",
     packId: "core",
-  },
-  {
-    id: "hero-panda",
-    name: "熊貓拳聖胖達",
-    avatar: "hero-panda",
-    price: 55,
-    skillIds: ["skill-bamboo-fists"],
-    defaultSkillId: "skill-bamboo-fists",
-    packId: "core",
-  },
-  {
-    id: "hero-alice",
-    name: "皇家琴劍士愛麗絲",
-    avatar: "hero-alice",
-    price: 90,
-    skillIds: ["skill-symphony-blade"],
-    defaultSkillId: "skill-symphony-blade",
-    packId: "core",
-  },
-  {
-    id: "hero-chiu",
-    name: "爆彈科學家阿秋",
-    avatar: "hero-chiu",
-    price: 65,
-    skillIds: ["skill-yuzu-cannon"],
-    defaultSkillId: "skill-yuzu-cannon",
-    packId: "core",
-  },
-  {
-    id: "hero-kyle",
-    name: "星海龍騎士凱爾",
-    avatar: "hero-kyle",
-    price: 100,
-    skillIds: ["skill-star-dragon"],
-    defaultSkillId: "skill-star-dragon",
-    packId: "core",
+    active: true,
+    intro: "披著紅色小披風的橘貓超人，正義的肉球出擊！",
   },
 ];

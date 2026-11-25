@@ -1,5 +1,5 @@
 export const DB_NAME = "yuzu-quest-db";
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 export const STORE_NAMES = [
   "children",
@@ -16,7 +16,6 @@ export const STORE_NAMES = [
   "rewardCoupons",
   "contentPacks",
   "settings",
-  "quizAttempts",
 ] as const;
 
 export type StoreName = (typeof STORE_NAMES)[number];
