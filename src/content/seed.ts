@@ -1,48 +1,88 @@
-import { getDb } from "../db/database";
+import { getAll, getById, put, putMany } from "../db/database";
 import { CORE_HEROES, CORE_SKILLS } from "./heroesSeed";
-import type { ContentPack, Hero, Skill } from "../types";
+import { CORE_QUESTIONS } from "./questionsSeed";
+import type { ContentPack, Hero, Question, Skill } from "../types";
 
 const CORE_PACK_ID = "core";
-// 1.0.0：M1 初版（只有阿光）；1.1.0：M4 補齊 6 位英雄與 12 個招式
-const CORE_PACK_VERSION = "1.1.0";
+// 1.0.0：M1 初版（只有阿光）；1.1.0：公司版 M4 補齊 6 位英雄與 12 招；家裡版用到 1.6.0（題庫）。
+// 2.0.0：合併版——11 位英雄、22 招、1500 題題庫。內建內容有改動就提高版本號。
+const CORE_PACK_VERSION = "2.0.0";
+
+/** 內建招式「長什麼樣子」的欄位：家長不能改，內容包升級時以內建為準 */
+function sameSkillLook(a: Skill, b: Skill): boolean {
+  return (
+    a.name === b.name &&
+    a.effectColor === b.effectColor &&
+    a.animationType === b.animationType &&
+    a.particleShape === b.particleShape
+  );
+}
 
 /**
  * 灌入／升級內建 core 內容包，依說明書 8.2「以 packId＋version 增量合併」：
- * - 版本相同就什麼都不做。
- * - 只新增缺少的英雄與招式；已經存在的資料保留家長的設定（價格、上下架、解鎖點數），
- *   唯一會補的是英雄新加入的招式 id。
+ * - 版本相同就什麼都不做（每次打開 App 只多讀一筆資料）。
+ * - 缺少的英雄、招式、題目補上。
+ * - 已經存在的保留家長的設定（英雄價格、上下架、招式解鎖點數、題目停用），
+ *   只更新家長改不到的部分：英雄名字／造型／介紹、新加入的招式，以及招式的名稱與特效。
  * - 不碰玩家資料（擁有的英雄、解鎖的招式、點數）。
- * 之後 M6 會擴充成通用的內容包匯入函式。
+ * 先寫內容、最後才寫版本號，中途斷線的話下次打開會再補一次。
  */
 export async function ensureCoreContentSeeded(): Promise<void> {
-  const db = await getDb();
-  const existingPack = (await db.get("contentPacks", CORE_PACK_ID)) as ContentPack | undefined;
+  const existingPack = await getById<ContentPack>("contentPacks", CORE_PACK_ID);
   if (existingPack?.version === CORE_PACK_VERSION) return;
 
-  const tx = db.transaction(["heroes", "skills", "contentPacks"], "readwrite");
-  const heroStore = tx.objectStore("heroes");
-  const skillStore = tx.objectStore("skills");
+  const [skills, heroes, questions] = await Promise.all([
+    getAll<Skill>("skills"),
+    getAll<Hero>("heroes"),
+    getAll<Question>("questions"),
+  ]);
 
-  for (const skill of CORE_SKILLS) {
-    const existing = (await skillStore.get(skill.id)) as Skill | undefined;
-    if (!existing) await skillStore.put(skill);
+  const skillById = new Map(skills.map((s) => [s.id, s]));
+  const skillWrites: Skill[] = [];
+  for (const core of CORE_SKILLS) {
+    const existing = skillById.get(core.id);
+    if (!existing) skillWrites.push(core);
+    else if (!sameSkillLook(existing, core)) {
+      // 保留解鎖點數（家長可調），其餘照內建；順便丟掉家裡版的 burstText 舊欄位
+      const { burstText: _drop, ...rest } = existing as Skill & { burstText?: string };
+      skillWrites.push({ ...rest, ...core, unlockCost: existing.unlockCost });
+    }
   }
+  await putMany("skills", skillWrites);
 
-  for (const hero of CORE_HEROES) {
-    const existing = (await heroStore.get(hero.id)) as Hero | undefined;
+  const heroById = new Map(heroes.map((h) => [h.id, h]));
+  const heroWrites: Hero[] = [];
+  for (const core of CORE_HEROES) {
+    const existing = heroById.get(core.id);
     if (!existing) {
-      await heroStore.put(hero);
+      heroWrites.push(core);
       continue;
     }
-    const missing = hero.skillIds.filter((id) => !existing.skillIds.includes(id));
-    if (missing.length > 0 || existing.intro === undefined) {
-      await heroStore.put({
+    const missing = core.skillIds.filter((id) => !existing.skillIds.includes(id));
+    const changed =
+      missing.length > 0 ||
+      existing.name !== core.name ||
+      existing.avatar !== core.avatar ||
+      existing.intro !== core.intro ||
+      existing.defaultSkillId !== core.defaultSkillId;
+    if (changed) {
+      heroWrites.push({
         ...existing,
+        name: core.name,
+        avatar: core.avatar,
+        intro: core.intro,
+        defaultSkillId: core.defaultSkillId,
         skillIds: [...existing.skillIds, ...missing],
-        intro: existing.intro ?? hero.intro,
       });
     }
   }
+  await putMany("heroes", heroWrites);
+
+  const questionIds = new Set(questions.map((q) => q.id));
+  await putMany(
+    "questions",
+    CORE_QUESTIONS.filter((q) => !questionIds.has(q.id)),
+  );
 
   const pack: ContentPack = {
     packId: CORE_PACK_ID,
@@ -51,6 +91,5 @@ export async function ensureCoreContentSeeded(): Promise<void> {
     installedAt: existingPack?.installedAt ?? new Date().toISOString(),
     active: existingPack?.active ?? true,
   };
-  await tx.objectStore("contentPacks").put(pack);
-  await tx.done;
+  await put("contentPacks", pack);
 }

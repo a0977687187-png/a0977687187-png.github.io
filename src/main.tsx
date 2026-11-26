@@ -14,15 +14,20 @@ import "./styles/heroes.css";
 import App from "./App.tsx";
 import { AppDataProvider } from "./state/AppDataContext";
 import { ParentAuthProvider } from "./state/ParentAuthContext";
+import { SyncGate } from "./features/sync/SyncGate";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <BrowserRouter>
-      <AppDataProvider>
-        <ParentAuthProvider>
-          <App />
-        </ParentAuthProvider>
-      </AppDataProvider>
+    {/* basename 跟著建置時的 base 走：正式站是 "/"，給朋友的本機版放在 /yuzu-local/ 子路徑 */}
+    <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+      {/* 同步版要先有家庭代碼、登入雲端，才開始讀資料；本機版直接放行 */}
+      <SyncGate>
+        <AppDataProvider>
+          <ParentAuthProvider>
+            <App />
+          </ParentAuthProvider>
+        </AppDataProvider>
+      </SyncGate>
     </BrowserRouter>
   </StrictMode>
 );

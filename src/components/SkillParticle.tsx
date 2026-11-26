@@ -1,5 +1,6 @@
 import type { Skill } from "../types";
 import { starPath } from "./GameIcons";
+import { BOOM_PATH, LEAF_PATH } from "../features/battle/battleFx";
 
 const INK = "#1b2d57";
 
@@ -41,6 +42,26 @@ export function SkillParticle({ shape, color }: { shape: Skill["particleShape"];
             strokeLinejoin="round"
           />
           <path d="M12 13.5c1.4 1.4 2.6 2.4 2.6 4.2a2.6 2.6 0 0 1-5.2 0c0-1.5.9-2.4 2.6-4.2z" fill="#fff6c2" />
+        </>
+      )}
+      {shape === "leaf" && (
+        <>
+          <path d={LEAF_PATH} fill={color} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+          <path d="M5.2 18.8 15.6 8.4" stroke={INK} strokeWidth="1.6" strokeLinecap="round" />
+        </>
+      )}
+      {shape === "note" && (
+        <>
+          <path d="M9.4 17.6V6.6l9.8-2.4v11.2" fill="none" stroke={INK} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M9.4 6.6l9.8-2.4v3.2l-9.8 2.4z" fill={color} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+          <ellipse cx="6.6" cy="17.8" rx="3.3" ry="2.6" fill={color} stroke={INK} strokeWidth="2" />
+          <ellipse cx="16.4" cy="15.4" rx="3.3" ry="2.6" fill={color} stroke={INK} strokeWidth="2" />
+        </>
+      )}
+      {shape === "boom" && (
+        <>
+          <path d={BOOM_PATH} fill={color} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+          <circle cx="12" cy="12" r="4" fill="#fff6c2" />
         </>
       )}
     </svg>

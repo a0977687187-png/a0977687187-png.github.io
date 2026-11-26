@@ -67,13 +67,18 @@ export function ParentHome() {
       isBonus ? `${confirmTask.title}（${bonusReason || "額外表現加點"}）` : undefined
     );
     await refreshChildren();
-    pushCelebration({
-      childId: selectedChildId,
-      title: confirmTask.title,
-      points: result.awarded ? result.entry.delta : 0,
-      encouragement: result.awarded ? randomEncouragement() : randomNoPointPraise(),
-    });
-    setToast(result.awarded ? `已給予 ${result.entry.delta} 點！` : "本次為間歇模式，這次沒有給點（但已鼓勵孩子）");
+    if (result.limitReached) {
+      // 今天已經達到這個任務的每日上限：不給點、不播慶祝，只提醒家長
+      setToast(`「${confirmTask.title}」今天已經給滿 ${confirmTask.dailyLimit} 次了，明天再加油！`);
+    } else {
+      pushCelebration({
+        childId: selectedChildId,
+        title: confirmTask.title,
+        points: result.awarded ? result.entry.delta : 0,
+        encouragement: result.awarded ? randomEncouragement() : randomNoPointPraise(),
+      });
+      setToast(result.awarded ? `已給予 ${result.entry.delta} 點！` : "本次為間歇模式，這次沒有給點（但已鼓勵孩子）");
+    }
     setConfirmTask(null);
     setMultiplier(1);
     setBonusReason("");

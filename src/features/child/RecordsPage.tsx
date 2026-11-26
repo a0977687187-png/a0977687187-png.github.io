@@ -13,6 +13,7 @@ import {
   ChestIcon,
   CoinIcon,
   GiftIcon,
+  HourglassIcon,
   MonsterIcon,
   ScrollIcon,
   ShieldIcon,
@@ -38,6 +39,7 @@ const LEDGER_ICONS: Record<LedgerRefType, ReactNode> = {
   redeem: <GiftIcon />,
   adjust: <StarIcon />,
   deduction: <AlertIcon />,
+  study: <HourglassIcon />,
 };
 
 /** 點數紀錄只列最近這幾筆，避免清單無限變長 */

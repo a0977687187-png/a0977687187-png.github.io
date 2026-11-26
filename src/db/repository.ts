@@ -1,4 +1,4 @@
-import { getAll, getById, put, remove, getDb } from "./database";
+import { getAll, getById, put, remove, transact } from "./database";
 import {
   CORE_HEROES,
   CORE_SKILLS,
@@ -7,6 +7,7 @@ import {
   CUSTOM_SKILL_NAME_MAX,
   STARTER_HERO_ID,
 } from "../content/heroesSeed";
+import { dayKey } from "../utils/dates";
 import type {
   Child,
   ContentPack,
@@ -35,8 +36,7 @@ function nowIso(): string {
 
 // ---------- Settings ----------
 export async function getSettings(): Promise<Settings> {
-  const db = await getDb();
-  const settings = await db.get("settings", "singleton");
+  const settings = await getById<Settings>("settings", "singleton");
   return settings as Settings;
 }
 
@@ -141,27 +141,40 @@ async function applyLedgerEntry(
   refType: LedgerRefType,
   refId?: string
 ): Promise<{ entry: PointLedgerEntry; child: Child }> {
-  const child = await getChild(childId);
-  if (!child) throw new Error("Child not found: " + childId);
+  // 流水帳和孩子的點數快取一起寫，不會出現「紀錄有了、點數沒變」的半套狀態
+  return transact(["children", "pointLedger"], async (tx) => {
+    const child = await tx.get<Child>("children", childId);
+    if (!child) throw new Error("找不到孩子的資料");
 
-  const nextPoints = Math.max(0, child.pointsCache + delta);
-  const actualDelta = nextPoints - child.pointsCache;
+    const nextPoints = Math.max(0, child.pointsCache + delta);
+    const actualDelta = nextPoints - child.pointsCache;
 
-  const entry: PointLedgerEntry = {
-    id: uid(),
-    childId,
-    delta: actualDelta,
-    reason,
-    refType,
-    refId,
-    timestamp: nowIso(),
-  };
-  await put("pointLedger", entry);
+    const entry: PointLedgerEntry = {
+      id: uid(),
+      childId,
+      delta: actualDelta,
+      reason,
+      refType,
+      refId,
+      timestamp: nowIso(),
+    };
+    const updatedChild = { ...child, pointsCache: nextPoints };
+    tx.put("pointLedger", entry);
+    tx.put("children", updatedChild);
+    return { entry, child: updatedChild };
+  });
+}
 
-  const updatedChild = { ...child, pointsCache: nextPoints };
-  await put("children", updatedChild);
+export interface GivePointsResult {
+  entry: PointLedgerEntry;
+  child: Child;
+  awarded: boolean;
+  /** 今天這個任務已經達到「每日最多次數」，這次沒有給點 */
+  limitReached?: boolean;
+}
 
-  return { entry, child: updatedChild };
+function isToday(iso: string): boolean {
+  return dayKey(iso) === dayKey(nowIso());
 }
 
 export async function givePointsForTask(
@@ -169,7 +182,31 @@ export async function givePointsForTask(
   task: Task,
   multiplier = 1,
   reasonOverride?: string
-): Promise<{ entry: PointLedgerEntry; child: Child; awarded: boolean }> {
+): Promise<GivePointsResult> {
+  // 每日最多可得次數（說明書 3.2.1 dailyLimit）：數今天這個任務已經給過幾次點
+  const dailyLimit = Number(task.dailyLimit);
+  if (Number.isFinite(dailyLimit) && dailyLimit >= 1) {
+    const todayCount = (await listLedger(childId)).filter(
+      (e) => e.refType === "task" && e.refId === task.id && isToday(e.timestamp),
+    ).length;
+    if (todayCount >= dailyLimit) {
+      return {
+        child: (await getChild(childId))!,
+        awarded: false,
+        limitReached: true,
+        entry: {
+          id: uid(),
+          childId,
+          delta: 0,
+          reason: reasonOverride ?? task.title,
+          refType: "task",
+          refId: task.id,
+          timestamp: nowIso(),
+        },
+      };
+    }
+  }
+
   if (task.reinforceMode === "間歇") {
     const awarded = Math.random() < task.intermittentRate;
     if (!awarded) {
@@ -212,6 +249,40 @@ export async function adjustPoints(
   reason: string
 ): Promise<{ entry: PointLedgerEntry; child: Child }> {
   return applyLedgerEntry(childId, delta, reason, "adjust");
+}
+
+// ---------- 讀書時間計時（家裡版 2026-07 的功能） ----------
+export const STUDY_DEFAULTS = { minutes: 15, points: 5, dailyLimit: 2 };
+
+export interface StudyStatus {
+  minutes: number;
+  points: number;
+  dailyLimit: number;
+  completedToday: number;
+  canStudy: boolean;
+}
+
+export async function getStudyStatus(childId: string): Promise<StudyStatus> {
+  const [settings, ledger] = await Promise.all([getSettings(), listLedger(childId)]);
+  const minutes = settings.studyMinutes ?? STUDY_DEFAULTS.minutes;
+  const points = settings.studyPoints ?? STUDY_DEFAULTS.points;
+  const dailyLimit = settings.studyDailyLimit ?? STUDY_DEFAULTS.dailyLimit;
+  const completedToday = ledger.filter((e) => e.refType === "study" && isToday(e.timestamp)).length;
+  return { minutes, points, dailyLimit, completedToday, canStudy: completedToday < dailyLimit };
+}
+
+export interface StudyCompleteResult {
+  awarded: boolean;
+  awardedPoints: number;
+  child?: Child;
+}
+
+/** 讀書時間達成：入點前再確認一次今天的上限（計時開始後家長可能改過設定、或已經在別支手機讀完） */
+export async function completeStudySession(childId: string, minutes: number): Promise<StudyCompleteResult> {
+  const status = await getStudyStatus(childId);
+  if (!status.canStudy) return { awarded: false, awardedPoints: 0 };
+  const result = await applyLedgerEntry(childId, status.points, `完成讀書時間 ${minutes} 分鐘`, "study");
+  return { awarded: true, awardedPoints: result.entry.delta, child: result.child };
 }
 
 // ---------- Monsters ----------
@@ -265,24 +336,23 @@ function cleanDraft(draft: MonsterDraft): MonsterDraft {
 
 /** 新增怪獸：場上沒有怪獸就直接上場，否則排到關卡最後面。 */
 export async function addMonster(childId: string, draft: MonsterDraft): Promise<Monster> {
-  const db = await getDb();
-  const tx = db.transaction("monsters", "readwrite");
-  const store = tx.objectStore("monsters");
-  const mine = ((await store.getAll()) as Monster[]).filter((m) => m.childId === childId);
-  const hasActive = mine.some((m) => m.status === "挑戰中");
-  const lastOrder = mine.filter((m) => m.status === "排隊中").reduce((max, m) => Math.max(max, m.queueOrder ?? 0), 0);
-  const clean = cleanDraft(draft);
-  const monster: Monster = {
-    ...clean,
-    id: uid(),
-    childId,
-    currentHp: clean.maxHp,
-    status: hasActive ? "排隊中" : "挑戰中",
-    ...(hasActive ? { queueOrder: lastOrder + 1 } : {}),
-    createdAt: nowIso(),
-  };
-  await Promise.all([store.put(monster), tx.done]);
-  return monster;
+  return transact(["monsters"], async (tx) => {
+    const mine = (await tx.getAll<Monster>("monsters")).filter((m) => m.childId === childId);
+    const hasActive = mine.some((m) => m.status === "挑戰中");
+    const lastOrder = mine.filter((m) => m.status === "排隊中").reduce((max, m) => Math.max(max, m.queueOrder ?? 0), 0);
+    const clean = cleanDraft(draft);
+    const monster: Monster = {
+      ...clean,
+      id: uid(),
+      childId,
+      currentHp: clean.maxHp,
+      status: hasActive ? "排隊中" : "挑戰中",
+      ...(hasActive ? { queueOrder: lastOrder + 1 } : {}),
+      createdAt: nowIso(),
+    };
+    tx.put("monsters", monster);
+    return monster;
+  });
 }
 
 /**
@@ -308,43 +378,37 @@ export async function startMonster(
   childId: string,
   monsterId: string
 ): Promise<{ started: Monster; benched: Monster | null }> {
-  const db = await getDb();
-  const tx = db.transaction("monsters", "readwrite");
-  const store = tx.objectStore("monsters");
-  const fail = async (message: string): Promise<never> => {
-    await tx.done;
-    throw new Error(message);
-  };
-  const mine = ((await store.getAll()) as Monster[]).filter((m) => m.childId === childId);
-  const target = mine.find((m) => m.id === monsterId);
-  if (!target) return fail("找不到這隻怪獸");
-  if (target.status !== "排隊中") return fail("這隻怪獸不在關卡排隊中");
+  return transact(["monsters"], async (tx) => {
+    const mine = (await tx.getAll<Monster>("monsters")).filter((m) => m.childId === childId);
+    const target = mine.find((m) => m.id === monsterId);
+    if (!target) throw new Error("找不到這隻怪獸");
+    if (target.status !== "排隊中") throw new Error("這隻怪獸不在關卡排隊中");
 
-  const current = mine.find((m) => m.status === "挑戰中") ?? null;
-  const rest = mine.filter((m) => m.status === "排隊中" && m.id !== target.id).sort(compareQueue);
-  const queue = current ? [current, ...rest] : rest;
-  const writes: Monster[] = queue.map((m) => ({ ...m, status: "排隊中" }));
-  writes.forEach((m, i) => (m.queueOrder = i + 1));
-  const started: Monster = { ...target, status: "挑戰中" };
-  delete started.queueOrder;
-  await Promise.all([...[started, ...writes].map((m) => store.put(m)), tx.done]);
-  return { started, benched: current ? writes[0] : null };
+    const current = mine.find((m) => m.status === "挑戰中") ?? null;
+    const rest = mine.filter((m) => m.status === "排隊中" && m.id !== target.id).sort(compareQueue);
+    const queue = current ? [current, ...rest] : rest;
+    const writes: Monster[] = queue.map((m) => ({ ...m, status: "排隊中" }));
+    writes.forEach((m, i) => (m.queueOrder = i + 1));
+    const started: Monster = { ...target, status: "挑戰中" };
+    delete started.queueOrder;
+    for (const m of [started, ...writes]) tx.put("monsters", m);
+    return { started, benched: current ? writes[0] : null };
+  });
 }
 
 /** 關卡排隊往前（-1）或往後（+1）移一格，順便把順序整理成 1、2、3… */
 export async function moveQueuedMonster(childId: string, monsterId: string, direction: -1 | 1): Promise<void> {
-  const db = await getDb();
-  const tx = db.transaction("monsters", "readwrite");
-  const store = tx.objectStore("monsters");
-  const queue = ((await store.getAll()) as Monster[])
-    .filter((m) => m.childId === childId && m.status === "排隊中")
-    .sort(compareQueue);
-  const from = queue.findIndex((m) => m.id === monsterId);
-  const to = from + direction;
-  if (from >= 0 && to >= 0 && to < queue.length) {
-    [queue[from], queue[to]] = [queue[to], queue[from]];
-  }
-  await Promise.all([...queue.map((m, i) => store.put({ ...m, queueOrder: i + 1 })), tx.done]);
+  await transact(["monsters"], async (tx) => {
+    const queue = (await tx.getAll<Monster>("monsters"))
+      .filter((m) => m.childId === childId && m.status === "排隊中")
+      .sort(compareQueue);
+    const from = queue.findIndex((m) => m.id === monsterId);
+    const to = from + direction;
+    if (from >= 0 && to >= 0 && to < queue.length) {
+      [queue[from], queue[to]] = [queue[to], queue[from]];
+    }
+    queue.forEach((m, i) => tx.put("monsters", { ...m, queueOrder: i + 1 }));
+  });
 }
 
 /**
@@ -380,20 +444,14 @@ export interface AttackResult {
  * 全部在同一個交易裡完成，不會出現「點數扣了但怪獸沒扣血」的半套狀態。
  */
 export async function attackMonster(childId: string, monsterId: string, damage = 1): Promise<AttackResult> {
-  const db = await getDb();
-  const tx = db.transaction(["children", "monsters", "pointLedger", "rewardCoupons"], "readwrite");
-  // 驗證失敗時不寫任何東西，等交易自然結束再丟錯誤（避免 abort 造成未處理的 rejection）
-  const fail = async (message: string): Promise<never> => {
-    await tx.done;
-    throw new Error(message);
-  };
-
-  const child = (await tx.objectStore("children").get(childId)) as Child | undefined;
-  if (!child) return fail("找不到孩子的資料");
-  const monster = (await tx.objectStore("monsters").get(monsterId)) as Monster | undefined;
-  if (!monster || monster.childId !== childId) return fail("找不到這隻怪獸");
-  if (monster.status !== "挑戰中" || monster.currentHp <= 0) return fail("這隻怪獸已經被打倒了");
-  if (child.pointsCache < monster.costPerAttack) return fail("點數不夠");
+  return transact(["children", "monsters", "pointLedger", "rewardCoupons"], async (tx) => {
+  // 驗證失敗時直接丟錯誤，交易裡的東西都不會寫進去
+  const child = await tx.get<Child>("children", childId);
+  if (!child) throw new Error("找不到孩子的資料");
+  const monster = await tx.get<Monster>("monsters", monsterId);
+  if (!monster || monster.childId !== childId) throw new Error("找不到這隻怪獸");
+  if (monster.status !== "挑戰中" || monster.currentHp <= 0) throw new Error("這隻怪獸已經被打倒了");
+  if (child.pointsCache < monster.costPerAttack) throw new Error("點數不夠");
 
   const timestamp = nowIso();
   const nextHp = Math.max(0, monster.currentHp - Math.max(1, Math.round(damage)));
@@ -423,14 +481,12 @@ export async function attackMonster(childId: string, monsterId: string, damage =
       }
     : null;
 
-  await Promise.all([
-    tx.objectStore("children").put(updatedChild),
-    tx.objectStore("monsters").put(updatedMonster),
-    tx.objectStore("pointLedger").put(entry),
-    ...(coupon ? [tx.objectStore("rewardCoupons").put(coupon)] : []),
-    tx.done,
-  ]);
+  tx.put("children", updatedChild);
+  tx.put("monsters", updatedMonster);
+  tx.put("pointLedger", entry);
+  if (coupon) tx.put("rewardCoupons", coupon);
   return { child: updatedChild, monster: updatedMonster, damage: monster.currentHp - nextHp, defeated, coupon };
+  });
 }
 
 // ---------- Heroes / Skills（說明書 3.4 英雄商店） ----------
@@ -537,29 +593,26 @@ export interface HeroShopData {
 
 /** 孩子端英雄商店的資料。每個孩子預設擁有初始英雄：還沒有紀錄就順手補一筆。 */
 export async function getHeroShop(childId: string): Promise<HeroShopData> {
-  const db = await getDb();
-  const tx = db.transaction(["children", "heroes", "skills", "heroOwnership", "skillUnlocks", "contentPacks"], "readwrite");
-  const fail = async (message: string): Promise<never> => {
-    await tx.done;
-    throw new Error(message);
-  };
-  const child = (await tx.objectStore("children").get(childId)) as Child | undefined;
-  if (!child) return fail("找不到孩子的資料");
-  const [heroes, skills, allOwned, allUnlocks, packs] = (await Promise.all([
-    tx.objectStore("heroes").getAll(),
-    tx.objectStore("skills").getAll(),
-    tx.objectStore("heroOwnership").getAll(),
-    tx.objectStore("skillUnlocks").getAll(),
-    tx.objectStore("contentPacks").getAll(),
-  ])) as [Hero[], Skill[], HeroOwnership[], SkillUnlock[], ContentPack[]];
-  const owned = allOwned.filter((o) => o.childId === childId);
-  const starter = heroes.find((h) => h.id === STARTER_HERO_ID);
-  if (starter && !owned.some((o) => o.heroId === starter.id)) {
-    const record = starterOwnership(childId, starter, !owned.some((o) => o.isDeployed), child.createdAt);
-    await tx.objectStore("heroOwnership").put(record);
-    owned.push(record);
-  }
-  await tx.done;
+  const stores = ["children", "heroes", "skills", "heroOwnership", "skillUnlocks", "contentPacks"];
+  const { child, heroes, skills, owned, allUnlocks, packs } = await transact(stores, async (tx) => {
+    const child = await tx.get<Child>("children", childId);
+    if (!child) throw new Error("找不到孩子的資料");
+    const [heroes, skills, allOwned, allUnlocks, packs] = await Promise.all([
+      tx.getAll<Hero>("heroes"),
+      tx.getAll<Skill>("skills"),
+      tx.getAll<HeroOwnership>("heroOwnership"),
+      tx.getAll<SkillUnlock>("skillUnlocks"),
+      tx.getAll<ContentPack>("contentPacks"),
+    ]);
+    const owned = allOwned.filter((o) => o.childId === childId);
+    const starter = heroes.find((h) => h.id === STARTER_HERO_ID);
+    if (starter && !owned.some((o) => o.heroId === starter.id)) {
+      const record = starterOwnership(childId, starter, !owned.some((o) => o.isDeployed), child.createdAt);
+      tx.put("heroOwnership", record);
+      owned.push(record);
+    }
+    return { child, heroes, skills, owned, allUnlocks, packs };
+  });
   const unlockedSkillIds = allUnlocks.filter((u) => u.childId === childId).map((u) => u.skillId);
   return {
     child,
@@ -583,68 +636,61 @@ export interface HeroPurchaseResult {
  * 不會出現「點數扣了但英雄沒拿到」的半套狀態。買到的英雄先收進收藏，由孩子決定要不要派出戰。
  */
 export async function buyHero(childId: string, heroId: string): Promise<HeroPurchaseResult> {
-  const db = await getDb();
-  const tx = db.transaction(["children", "heroes", "heroOwnership", "pointLedger", "contentPacks"], "readwrite");
-  const fail = async (message: string): Promise<never> => {
-    await tx.done;
-    throw new Error(message);
-  };
-  const child = (await tx.objectStore("children").get(childId)) as Child | undefined;
-  if (!child) return fail("找不到孩子的資料");
-  const hero = (await tx.objectStore("heroes").get(heroId)) as Hero | undefined;
-  if (!hero) return fail("找不到這位英雄");
-  const owned = ((await tx.objectStore("heroOwnership").getAll()) as HeroOwnership[]).filter((o) => o.childId === childId);
-  if (hero.id === STARTER_HERO_ID || owned.some((o) => o.heroId === hero.id)) return fail("已經有這位英雄了");
-  const packs = (await tx.objectStore("contentPacks").getAll()) as ContentPack[];
-  if (!isHeroOnSale(hero, packs)) return fail("這位英雄已經下架了");
-  const price = Math.max(0, Math.round(hero.price));
-  if (child.pointsCache < price) return fail("點數不夠");
+  return transact(["children", "heroes", "heroOwnership", "pointLedger", "contentPacks"], async (tx) => {
+    const child = await tx.get<Child>("children", childId);
+    if (!child) throw new Error("找不到孩子的資料");
+    const hero = await tx.get<Hero>("heroes", heroId);
+    if (!hero) throw new Error("找不到這位英雄");
+    const owned = (await tx.getAll<HeroOwnership>("heroOwnership")).filter((o) => o.childId === childId);
+    if (hero.id === STARTER_HERO_ID || owned.some((o) => o.heroId === hero.id)) throw new Error("已經有這位英雄了");
+    const packs = await tx.getAll<ContentPack>("contentPacks");
+    if (!isHeroOnSale(hero, packs)) throw new Error("這位英雄已經下架了");
+    const price = Math.max(0, Math.round(hero.price));
+    if (child.pointsCache < price) throw new Error("點數不夠");
 
-  const timestamp = nowIso();
-  const ownership: HeroOwnership = {
-    id: uid(),
-    childId,
-    heroId: hero.id,
-    activeSkillId: hero.defaultSkillId,
-    isDeployed: false,
-    acquiredAt: timestamp,
-  };
-  const updatedChild: Child = { ...child, pointsCache: child.pointsCache - price };
-  const writes: Promise<unknown>[] = [tx.objectStore("heroOwnership").put(ownership)];
-  if (price > 0) {
-    const entry: PointLedgerEntry = {
+    const timestamp = nowIso();
+    const ownership: HeroOwnership = {
       id: uid(),
       childId,
-      delta: -price,
-      reason: `購買英雄【${hero.name}】`,
-      refType: "purchase",
-      refId: hero.id,
-      timestamp,
+      heroId: hero.id,
+      activeSkillId: hero.defaultSkillId,
+      isDeployed: false,
+      acquiredAt: timestamp,
     };
-    writes.push(tx.objectStore("children").put(updatedChild), tx.objectStore("pointLedger").put(entry));
-  }
-  await Promise.all([...writes, tx.done]);
-  return { child: updatedChild, hero, ownership };
+    const updatedChild: Child = { ...child, pointsCache: child.pointsCache - price };
+    tx.put("heroOwnership", ownership);
+    if (price > 0) {
+      const entry: PointLedgerEntry = {
+        id: uid(),
+        childId,
+        delta: -price,
+        reason: `購買英雄【${hero.name}】`,
+        refType: "purchase",
+        refId: hero.id,
+        timestamp,
+      };
+      tx.put("children", updatedChild);
+      tx.put("pointLedger", entry);
+    }
+    return { child: updatedChild, hero, ownership };
+  });
 }
 
 /** 派英雄出戰（同一時間只有一位）。初始英雄就算還沒有擁有紀錄也能派。 */
 export async function deployHero(childId: string, heroId: string): Promise<void> {
-  const db = await getDb();
-  const tx = db.transaction(["children", "heroes", "heroOwnership"], "readwrite");
-  const fail = async (message: string): Promise<never> => {
-    await tx.done;
-    throw new Error(message);
-  };
-  const hero = (await tx.objectStore("heroes").get(heroId)) as Hero | undefined;
-  if (!hero) return fail("找不到這位英雄");
-  const store = tx.objectStore("heroOwnership");
-  const mine = ((await store.getAll()) as HeroOwnership[]).filter((o) => o.childId === childId);
-  const existing = mine.find((o) => o.heroId === heroId);
-  if (!existing && heroId !== STARTER_HERO_ID) return fail("還沒有這位英雄");
-  const child = existing ? undefined : ((await tx.objectStore("children").get(childId)) as Child | undefined);
-  const target = existing ?? starterOwnership(childId, hero, true, child?.createdAt ?? nowIso());
-  const writes = mine.filter((o) => o.isDeployed && o.id !== target.id).map((o) => store.put({ ...o, isDeployed: false }));
-  await Promise.all([...writes, store.put({ ...target, isDeployed: true }), tx.done]);
+  await transact(["children", "heroes", "heroOwnership"], async (tx) => {
+    const hero = await tx.get<Hero>("heroes", heroId);
+    if (!hero) throw new Error("找不到這位英雄");
+    const mine = (await tx.getAll<HeroOwnership>("heroOwnership")).filter((o) => o.childId === childId);
+    const existing = mine.find((o) => o.heroId === heroId);
+    if (!existing && heroId !== STARTER_HERO_ID) throw new Error("還沒有這位英雄");
+    const child = existing ? undefined : await tx.get<Child>("children", childId);
+    const target = existing ?? starterOwnership(childId, hero, true, child?.createdAt ?? nowIso());
+    for (const o of mine) {
+      if (o.isDeployed && o.id !== target.id) tx.put("heroOwnership", { ...o, isDeployed: false });
+    }
+    tx.put("heroOwnership", { ...target, isDeployed: true });
+  });
 }
 
 export interface SkillUnlockResult {
@@ -656,46 +702,40 @@ export interface SkillUnlockResult {
 
 /** 用點數解鎖招式：扣點、寫流水帳（purchase）、寫入解鎖紀錄，同一個交易完成。 */
 export async function unlockSkill(childId: string, heroId: string, skillId: string): Promise<SkillUnlockResult> {
-  const db = await getDb();
-  const tx = db.transaction(["children", "heroes", "skills", "heroOwnership", "skillUnlocks", "pointLedger"], "readwrite");
-  const fail = async (message: string): Promise<never> => {
-    await tx.done;
-    throw new Error(message);
-  };
-  const child = (await tx.objectStore("children").get(childId)) as Child | undefined;
-  if (!child) return fail("找不到孩子的資料");
-  const hero = (await tx.objectStore("heroes").get(heroId)) as Hero | undefined;
-  if (!hero) return fail("找不到這位英雄");
-  const skill = (await tx.objectStore("skills").get(skillId)) as Skill | undefined;
-  if (!skill || !hero.skillIds.includes(skill.id)) return fail("這位英雄不會這招");
-  const owned = ((await tx.objectStore("heroOwnership").getAll()) as HeroOwnership[]).some(
-    (o) => o.childId === childId && o.heroId === hero.id,
-  );
-  if (!owned && hero.id !== STARTER_HERO_ID) return fail("還沒有這位英雄");
-  const unlocks = ((await tx.objectStore("skillUnlocks").getAll()) as SkillUnlock[]).filter((u) => u.childId === childId);
-  if (isSkillAvailable(hero, skill, new Set(unlocks.map((u) => u.skillId)))) return fail("已經學會這招了");
-  const cost = Math.max(0, Math.round(skill.unlockCost));
-  if (child.pointsCache < cost) return fail("點數不夠");
+  const stores = ["children", "heroes", "skills", "heroOwnership", "skillUnlocks", "pointLedger"];
+  return transact(stores, async (tx) => {
+    const child = await tx.get<Child>("children", childId);
+    if (!child) throw new Error("找不到孩子的資料");
+    const hero = await tx.get<Hero>("heroes", heroId);
+    if (!hero) throw new Error("找不到這位英雄");
+    const skill = await tx.get<Skill>("skills", skillId);
+    if (!skill || !hero.skillIds.includes(skill.id)) throw new Error("這位英雄不會這招");
+    const owned = (await tx.getAll<HeroOwnership>("heroOwnership")).some(
+      (o) => o.childId === childId && o.heroId === hero.id,
+    );
+    if (!owned && hero.id !== STARTER_HERO_ID) throw new Error("還沒有這位英雄");
+    const unlocks = (await tx.getAll<SkillUnlock>("skillUnlocks")).filter((u) => u.childId === childId);
+    if (isSkillAvailable(hero, skill, new Set(unlocks.map((u) => u.skillId)))) throw new Error("已經學會這招了");
+    const cost = Math.max(0, Math.round(skill.unlockCost));
+    if (child.pointsCache < cost) throw new Error("點數不夠");
 
-  const timestamp = nowIso();
-  const unlock: SkillUnlock = { id: uid(), childId, skillId: skill.id, unlockedAt: timestamp };
-  const updatedChild: Child = { ...child, pointsCache: child.pointsCache - cost };
-  const entry: PointLedgerEntry = {
-    id: uid(),
-    childId,
-    delta: -cost,
-    reason: `解鎖招式【${skill.name}】`,
-    refType: "purchase",
-    refId: skill.id,
-    timestamp,
-  };
-  await Promise.all([
-    tx.objectStore("skillUnlocks").put(unlock),
-    tx.objectStore("children").put(updatedChild),
-    tx.objectStore("pointLedger").put(entry),
-    tx.done,
-  ]);
-  return { child: updatedChild, hero, skill, unlock };
+    const timestamp = nowIso();
+    const unlock: SkillUnlock = { id: uid(), childId, skillId: skill.id, unlockedAt: timestamp };
+    const updatedChild: Child = { ...child, pointsCache: child.pointsCache - cost };
+    const entry: PointLedgerEntry = {
+      id: uid(),
+      childId,
+      delta: -cost,
+      reason: `解鎖招式【${skill.name}】`,
+      refType: "purchase",
+      refId: skill.id,
+      timestamp,
+    };
+    tx.put("skillUnlocks", unlock);
+    tx.put("children", updatedChild);
+    tx.put("pointLedger", entry);
+    return { child: updatedChild, hero, skill, unlock };
+  });
 }
 
 /**
@@ -703,34 +743,28 @@ export async function unlockSkill(childId: string, heroId: string, skillId: stri
  * 之後家長就算調高解鎖點數，孩子學會的招式也不會被收回。
  */
 export async function equipSkill(childId: string, heroId: string, skillId: string): Promise<void> {
-  const db = await getDb();
-  const tx = db.transaction(["children", "heroes", "skills", "heroOwnership", "skillUnlocks"], "readwrite");
-  const fail = async (message: string): Promise<never> => {
-    await tx.done;
-    throw new Error(message);
-  };
-  const hero = (await tx.objectStore("heroes").get(heroId)) as Hero | undefined;
-  if (!hero) return fail("找不到這位英雄");
-  const skill = (await tx.objectStore("skills").get(skillId)) as Skill | undefined;
-  if (!skill || !hero.skillIds.includes(skill.id)) return fail("這位英雄不會這招");
-  const ownStore = tx.objectStore("heroOwnership");
-  const mine = ((await ownStore.getAll()) as HeroOwnership[]).filter((o) => o.childId === childId);
-  const existing = mine.find((o) => o.heroId === hero.id);
-  if (!existing && hero.id !== STARTER_HERO_ID) return fail("還沒有這位英雄");
-  const unlockStore = tx.objectStore("skillUnlocks");
-  const unlocked = new Set(
-    ((await unlockStore.getAll()) as SkillUnlock[]).filter((u) => u.childId === childId).map((u) => u.skillId),
-  );
-  if (!isSkillAvailable(hero, skill, unlocked)) return fail("還沒學會這招");
+  await transact(["children", "heroes", "skills", "heroOwnership", "skillUnlocks"], async (tx) => {
+    const hero = await tx.get<Hero>("heroes", heroId);
+    if (!hero) throw new Error("找不到這位英雄");
+    const skill = await tx.get<Skill>("skills", skillId);
+    if (!skill || !hero.skillIds.includes(skill.id)) throw new Error("這位英雄不會這招");
+    const mine = (await tx.getAll<HeroOwnership>("heroOwnership")).filter((o) => o.childId === childId);
+    const existing = mine.find((o) => o.heroId === hero.id);
+    if (!existing && hero.id !== STARTER_HERO_ID) throw new Error("還沒有這位英雄");
+    const unlocked = new Set(
+      (await tx.getAll<SkillUnlock>("skillUnlocks")).filter((u) => u.childId === childId).map((u) => u.skillId),
+    );
+    if (!isSkillAvailable(hero, skill, unlocked)) throw new Error("還沒學會這招");
 
-  const timestamp = nowIso();
-  const child = existing ? undefined : ((await tx.objectStore("children").get(childId)) as Child | undefined);
-  const ownership = existing ?? starterOwnership(childId, hero, !mine.some((o) => o.isDeployed), child?.createdAt ?? timestamp);
-  const writes: Promise<unknown>[] = [ownStore.put({ ...ownership, activeSkillId: skill.id })];
-  if (skill.id !== hero.defaultSkillId && !unlocked.has(skill.id)) {
-    writes.push(unlockStore.put({ id: uid(), childId, skillId: skill.id, unlockedAt: timestamp } satisfies SkillUnlock));
-  }
-  await Promise.all([...writes, tx.done]);
+    const timestamp = nowIso();
+    const child = existing ? undefined : await tx.get<Child>("children", childId);
+    const ownership =
+      existing ?? starterOwnership(childId, hero, !mine.some((o) => o.isDeployed), child?.createdAt ?? timestamp);
+    tx.put("heroOwnership", { ...ownership, activeSkillId: skill.id });
+    if (skill.id !== hero.defaultSkillId && !unlocked.has(skill.id)) {
+      tx.put("skillUnlocks", { id: uid(), childId, skillId: skill.id, unlockedAt: timestamp } satisfies SkillUnlock);
+    }
+  });
 }
 
 // ---------- 家長：英雄商店管理 ----------
@@ -753,25 +787,18 @@ export async function getHeroCatalog(): Promise<HeroCatalog> {
 
 /** 調整英雄價格與招式解鎖點數。初始英雄固定免費；招牌招式固定隨英雄附贈。 */
 export async function saveHeroPricing(heroId: string, price: number, skillCosts: Record<string, number>): Promise<Hero> {
-  const db = await getDb();
-  const tx = db.transaction(["heroes", "skills"], "readwrite");
-  const fail = async (message: string): Promise<never> => {
-    await tx.done;
-    throw new Error(message);
-  };
-  const hero = (await tx.objectStore("heroes").get(heroId)) as Hero | undefined;
-  if (!hero) return fail("找不到這位英雄");
-  const next: Hero = { ...hero, price: hero.id === STARTER_HERO_ID ? 0 : clampPrice(price) };
-  const skillStore = tx.objectStore("skills");
-  const skills = (await skillStore.getAll()) as Skill[];
-  const writes: Promise<unknown>[] = [tx.objectStore("heroes").put(next)];
-  for (const skill of skills) {
-    const cost = skillCosts[skill.id];
-    if (cost === undefined || !hero.skillIds.includes(skill.id) || skill.id === hero.defaultSkillId) continue;
-    writes.push(skillStore.put({ ...skill, unlockCost: clampPrice(cost) }));
-  }
-  await Promise.all([...writes, tx.done]);
-  return next;
+  return transact(["heroes", "skills"], async (tx) => {
+    const hero = await tx.get<Hero>("heroes", heroId);
+    if (!hero) throw new Error("找不到這位英雄");
+    const next: Hero = { ...hero, price: hero.id === STARTER_HERO_ID ? 0 : clampPrice(price) };
+    tx.put("heroes", next);
+    for (const skill of await tx.getAll<Skill>("skills")) {
+      const cost = skillCosts[skill.id];
+      if (cost === undefined || !hero.skillIds.includes(skill.id) || skill.id === hero.defaultSkillId) continue;
+      tx.put("skills", { ...skill, unlockCost: clampPrice(cost) });
+    }
+    return next;
+  });
 }
 
 /** 上架／下架。下架只是商店不再販售，已經買到的孩子照常使用。初始英雄不能下架。 */
@@ -804,61 +831,53 @@ export async function saveCustomHero(heroId: string | null, draft: CustomHeroDra
   const skillName = draft.skillName.trim().slice(0, CUSTOM_SKILL_NAME_MAX) || "神秘必殺技！";
   // 特效色會寫進戰鬥特效的 SVG，只接受 #rrggbb
   const effectColor = HEX_COLOR.test(draft.effectColor) ? draft.effectColor : "#f7c948";
-  const db = await getDb();
-  const tx = db.transaction(["heroes", "skills"], "readwrite");
-  const fail = async (message: string): Promise<never> => {
-    await tx.done;
-    throw new Error(message);
-  };
-  const heroStore = tx.objectStore("heroes");
-  const skillStore = tx.objectStore("skills");
   const effects = { name: skillName, effectColor, animationType: draft.animationType, particleShape: draft.particleShape };
 
-  if (heroId === null) {
-    const skill: Skill = { id: `skill-custom-${uid()}`, ...effects, unlockCost: 0, packId: CUSTOM_PACK_ID };
-    const hero: Hero = {
-      id: `hero-custom-${uid()}`,
-      name,
-      avatar: draft.avatar,
-      price: clampPrice(draft.price),
-      skillIds: [skill.id],
-      defaultSkillId: skill.id,
-      packId: CUSTOM_PACK_ID,
-      active: true,
-      createdAt: nowIso(),
-    };
-    await Promise.all([skillStore.put(skill), heroStore.put(hero), tx.done]);
-    return hero;
-  }
+  return transact(["heroes", "skills"], async (tx) => {
+    if (heroId === null) {
+      const skill: Skill = { id: `skill-custom-${uid()}`, ...effects, unlockCost: 0, packId: CUSTOM_PACK_ID };
+      const hero: Hero = {
+        id: `hero-custom-${uid()}`,
+        name,
+        avatar: draft.avatar,
+        price: clampPrice(draft.price),
+        skillIds: [skill.id],
+        defaultSkillId: skill.id,
+        packId: CUSTOM_PACK_ID,
+        active: true,
+        createdAt: nowIso(),
+      };
+      tx.put("skills", skill);
+      tx.put("heroes", hero);
+      return hero;
+    }
 
-  const existing = (await heroStore.get(heroId)) as Hero | undefined;
-  if (!existing || existing.packId !== CUSTOM_PACK_ID) return fail("只有自訂英雄可以修改造型和招式");
-  const hero: Hero = { ...existing, name, avatar: draft.avatar, price: clampPrice(draft.price) };
-  const oldSkill = (await skillStore.get(existing.defaultSkillId)) as Skill | undefined;
-  const skill: Skill = oldSkill
-    ? { ...oldSkill, ...effects }
-    : { id: existing.defaultSkillId, ...effects, unlockCost: 0, packId: CUSTOM_PACK_ID };
-  await Promise.all([skillStore.put(skill), heroStore.put(hero), tx.done]);
-  return hero;
+    const existing = await tx.get<Hero>("heroes", heroId);
+    if (!existing || existing.packId !== CUSTOM_PACK_ID) throw new Error("只有自訂英雄可以修改造型和招式");
+    const hero: Hero = { ...existing, name, avatar: draft.avatar, price: clampPrice(draft.price) };
+    const oldSkill = await tx.get<Skill>("skills", existing.defaultSkillId);
+    const skill: Skill = oldSkill
+      ? { ...oldSkill, ...effects }
+      : { id: existing.defaultSkillId, ...effects, unlockCost: 0, packId: CUSTOM_PACK_ID };
+    tx.put("skills", skill);
+    tx.put("heroes", hero);
+    return hero;
+  });
 }
 
 /** 刪除自訂英雄。已經有孩子買走的不能刪（改成下架就好），避免孩子的收藏突然不見。 */
 export async function deleteCustomHero(heroId: string): Promise<void> {
-  const db = await getDb();
-  const tx = db.transaction(["heroes", "skills", "heroOwnership"], "readwrite");
-  const fail = async (message: string): Promise<never> => {
-    await tx.done;
-    throw new Error(message);
-  };
-  const hero = (await tx.objectStore("heroes").get(heroId)) as Hero | undefined;
-  if (!hero || hero.packId !== CUSTOM_PACK_ID) return fail("只有自訂英雄可以刪除");
-  const owners = ((await tx.objectStore("heroOwnership").getAll()) as HeroOwnership[]).filter((o) => o.heroId === heroId);
-  if (owners.length > 0) return fail("已經有孩子擁有這位英雄，不能刪除，可以改成下架");
-  const skillStore = tx.objectStore("skills");
-  const skills = ((await skillStore.getAll()) as Skill[]).filter(
-    (s) => s.packId === CUSTOM_PACK_ID && hero.skillIds.includes(s.id),
-  );
-  await Promise.all([...skills.map((s) => skillStore.delete(s.id)), tx.objectStore("heroes").delete(heroId), tx.done]);
+  await transact(["heroes", "skills", "heroOwnership"], async (tx) => {
+    const hero = await tx.get<Hero>("heroes", heroId);
+    if (!hero || hero.packId !== CUSTOM_PACK_ID) throw new Error("只有自訂英雄可以刪除");
+    const owners = (await tx.getAll<HeroOwnership>("heroOwnership")).filter((o) => o.heroId === heroId);
+    if (owners.length > 0) throw new Error("已經有孩子擁有這位英雄，不能刪除，可以改成下架");
+    const skills = (await tx.getAll<Skill>("skills")).filter(
+      (s) => s.packId === CUSTOM_PACK_ID && hero.skillIds.includes(s.id),
+    );
+    for (const s of skills) tx.remove("skills", s.id);
+    tx.remove("heroes", heroId);
+  });
 }
 
 // ---------- Prizes ----------

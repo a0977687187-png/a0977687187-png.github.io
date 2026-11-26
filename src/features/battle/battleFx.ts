@@ -137,8 +137,21 @@ function shapeMarkup(shape: ParticleShape, color: string): string {
       return `<path d="M13.5 1.8 4.5 13.5h6l-1.8 8.7 9.3-12h-6.2z" fill="${color}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`;
     case "flame":
       return `<path d="M12 2.2c1.2 4 6.8 6.3 6.8 12.1A6.8 6.8 0 0 1 5.2 14.3c0-3.3 2.2-4.8 2.9-7.6 1.4 1.3 1.9 2.8 1.9 4.2C11.8 9 13 6.2 12 2.2z" fill="${color}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M12 13.5c1.4 1.4 2.6 2.4 2.6 4.2a2.6 2.6 0 0 1-5.2 0c0-1.5.9-2.4 2.6-4.2z" fill="#fff6c2"/>`;
+    // 以下三種是家裡版英雄（胖達、愛麗絲、阿秋）帶進來的，畫法和 SkillParticle.tsx 一致
+    case "leaf":
+      return `<path d="${LEAF_PATH}" fill="${color}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M5.2 18.8 15.6 8.4" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`;
+    case "note":
+      return `<path d="M9.4 17.6V6.6l9.8-2.4v11.2" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.4 6.6l9.8-2.4v3.2l-9.8 2.4z" fill="${color}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><ellipse cx="6.6" cy="17.8" rx="3.3" ry="2.6" fill="${color}" stroke="${INK}" stroke-width="2"/><ellipse cx="16.4" cy="15.4" rx="3.3" ry="2.6" fill="${color}" stroke="${INK}" stroke-width="2"/>`;
+    case "boom":
+      return `<path d="${BOOM_PATH}" fill="${color}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="4" fill="#fff6c2"/>`;
   }
 }
+
+/** 葉子粒子的外形 */
+export const LEAF_PATH = "M4.5 19.5C3.6 11.2 9.2 4.4 19.8 4.2c.4 10.4-6.2 16.2-15.3 15.3z";
+/** 爆炸粒子：8 角鋸齒星芒 */
+export const BOOM_PATH =
+  "M12 1.8L13.99 7.2L19.21 4.79L16.8 10.01L22.2 12L16.8 13.99L19.21 19.21L13.99 16.8L12 22.2L10.01 16.8L4.79 19.21L7.2 13.99L1.8 12L7.2 10.01L4.79 4.79L10.01 7.2Z";
 
 function particleSvg(shape: ParticleShape, color: string, size: number): string {
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${shapeMarkup(shape, color)}</svg>`;

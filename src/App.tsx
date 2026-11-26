@@ -40,11 +40,30 @@ function SplashScreen() {
   );
 }
 
+function LoadErrorScreen({ message }: { message: string }) {
+  return (
+    <div className="app-shell splash">
+      <div className="splash-mascot">
+        <AvatarIcon id="mascot-yuzu" />
+      </div>
+      <p className="splash-error">{message}</p>
+      <button className="primary-btn" onClick={() => window.location.reload()}>
+        重新整理
+      </button>
+      <p className="splash-producer">製作人 {PRODUCER}</p>
+    </div>
+  );
+}
+
 function App() {
-  const { loading, settings } = useAppData();
+  const { loading, loadError, settings } = useAppData();
 
   if (loading) {
     return <SplashScreen />;
+  }
+
+  if (loadError) {
+    return <LoadErrorScreen message={loadError} />;
   }
 
   if (settings && !settings.setupCompleted) {

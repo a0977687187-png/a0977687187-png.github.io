@@ -434,3 +434,56 @@ export function CameraIcon(props: IconProps) {
     </Svg>
   );
 }
+
+/** 沙漏（讀書時間） */
+export function HourglassIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path
+        d="M14 10h20c0 8-7 10-7 14s7 6 7 14H14c0-8 7-10 7-14s-7-6-7-14z"
+        fill="#e8f6ff"
+        stroke={INK}
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+      />
+      <path d="M17.2 13h13.6c-.6 4-4.4 6-6.8 8.6C21.6 19 17.8 17 17.2 13z" fill="#ffc93a" />
+      <path d="M16.6 36c1-3.6 4.4-5.6 7.4-6.6 3 1 6.4 3 7.4 6.6z" fill="#ffc93a" />
+      <path d="M24 22.5v6" stroke="#f0a417" strokeWidth="2" strokeLinecap="round" />
+      <rect x="10" y="4.5" width="28" height="6" rx="3" fill="#c98a4b" stroke={INK} strokeWidth="2.5" />
+      <rect x="10" y="37.5" width="28" height="6" rx="3" fill="#c98a4b" stroke={INK} strokeWidth="2.5" />
+      <path d="M17.6 14c.4 2.6 1.6 4.2 3.4 5.6" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" fill="none" opacity=".85" />
+    </Svg>
+  );
+}
+
+/** 長條圖（統計報表） */
+export function ChartIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="5" y="6" width="38" height="36" rx="7" fill="#fff" stroke={INK} strokeWidth="2.5" />
+      <rect x="11" y="25" width="6.5" height="12" rx="1.8" fill="#33c08f" stroke={INK} strokeWidth="2" />
+      <rect x="20.8" y="18" width="6.5" height="19" rx="1.8" fill="#3a95dc" stroke={INK} strokeWidth="2" />
+      <rect x="30.6" y="11" width="6.5" height="26" rx="1.8" fill="#ffb72b" stroke={INK} strokeWidth="2" />
+      <path d="M9 37.5h30" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M32.8 14v5" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity=".85" />
+    </Svg>
+  );
+}
+
+/** 雲朵加雙向箭頭（跨裝置同步） */
+export function CloudSyncIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path
+        d="M14 37h21a8.5 8.5 0 0 0 1.2-16.9A11.5 11.5 0 0 0 14.6 18.6 9.3 9.3 0 0 0 14 37z"
+        fill="#aee0f7"
+        stroke={INK}
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+      />
+      <path d="M19.4 28a5.2 5.2 0 0 1 8.8-3.8M28.6 30a5.2 5.2 0 0 1-8.8 3.8" stroke={INK} strokeWidth="2.2" strokeLinecap="round" fill="none" />
+      <path d="M28.6 21.2v3.4h-3.4M19.4 36.8v-3.4h3.4" stroke={INK} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <path d="M17 23.5a7 7 0 0 1 4.6-3.6" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" fill="none" opacity=".85" />
+    </Svg>
+  );
+}

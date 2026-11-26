@@ -586,6 +586,43 @@
   color: var(--ink-soft);
 }
 
+/* 設定頁：家庭代碼（獎勵區塊的奶油色虛線框） */
+.household-code {
+  margin: 4px 0;
+  padding: 10px 12px;
+  border: 2px dashed #f0cf8a;
+  border-radius: 16px;
+  background: var(--cream);
+  text-align: center;
+  font-family: var(--font-num);
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 8px;
+  color: var(--ink);
+}
+
+/* 設定頁：危險區域 */
+.danger-zone {
+  border: 2px solid var(--berry);
+}
+
+.danger-zone .p-card-title {
+  color: var(--berry);
+}
+
+/* 設定頁最下面的「關於」入口 */
+.about-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.about-link .p-card-icon {
+  width: 26px;
+  height: 26px;
+}
+
 /* ---------- 關於 ---------- */
 .about-card {
   display: flex;
@@ -707,6 +744,52 @@
 .pin-back svg {
   width: 22px;
   height: 22px;
+}
+
+/* ---------- 跨裝置同步：建立／加入家庭（沿用 PIN 畫面的夜空底） ---------- */
+.sync-screen .pin-hint {
+  max-width: 300px;
+}
+
+.sync-btn {
+  width: min(280px, 100%);
+}
+
+.sync-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(280px, 100%);
+  margin-top: 14px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 15px;
+}
+
+.sync-divider::before,
+.sync-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--night-line);
+}
+
+.sync-note {
+  font-size: 14px;
+}
+
+.sync-code-input {
+  width: min(220px, 100%);
+  text-align: center;
+  font-family: var(--font-num);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+}
+
+.sync-link {
+  color: rgba(255, 255, 255, 0.8);
+  text-decoration: underline;
 }
 
 /* ---------- 對話框與提示 ---------- */

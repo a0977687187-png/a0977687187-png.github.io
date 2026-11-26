@@ -3,6 +3,8 @@ export type AgeGroup = "幼稚園" | "小一小二" | "小三小四" | "小五�
 export type TaskType = "改掉壞習慣" | "培養好習慣" | "學習愛好" | "家事協助";
 export type ReinforceMode = "連續" | "間歇";
 
+export type QuizSubject = "國語" | "英語" | "數學" | "安全宣導" | "禮貌品格";
+
 export interface Child {
   id: string;
   name: string;
@@ -10,6 +12,8 @@ export interface Child {
   avatar: string; // emoji or base64
   pointsCache: number; // cached total, derived from pointLedger
   redemptionWeekday?: number; // 0-6, 週日=0；固定兌獎日
+  quizSubjects?: QuizSubject[]; // 家長勾選要出的科目，undefined = 全部
+  quizDaily?: { date: string; usedQuestionIds: string[]; rounds: number }; // 當日去重與回合數
   createdAt: string;
 }
 
@@ -35,7 +39,15 @@ export interface DeductionRule {
   createdAt: string;
 }
 
-export type LedgerRefType = "task" | "attack" | "quiz" | "purchase" | "redeem" | "adjust" | "deduction";
+export type LedgerRefType =
+  | "task"
+  | "attack"
+  | "quiz"
+  | "purchase"
+  | "redeem"
+  | "adjust"
+  | "deduction"
+  | "study"; // 讀書時間達成
 
 export interface PointLedgerEntry {
   id: string;
@@ -81,7 +93,8 @@ export interface Skill {
   name: string;
   effectColor: string;
   animationType: "slash" | "punch" | "beam" | "spin" | "magic" | "throw";
-  particleShape: "star" | "heart" | "bubble" | "bolt" | "flame";
+  // leaf／note／boom 是家裡版 5 位英雄（小夜、胖達、愛麗絲、阿秋、凱爾）帶進來的粒子
+  particleShape: "star" | "heart" | "bubble" | "bolt" | "flame" | "leaf" | "note" | "boom";
   unlockCost: number;
   packId: string;
 }
@@ -109,12 +122,13 @@ export interface Prize {
   cost: number;
   stock?: number;
   active: boolean;
+  immediateRedeem?: boolean; // true = 不受每週固定兌獎日限制，隨時可兌換
 }
 
 export interface Question {
   id: string;
   ageGroup: AgeGroup;
-  subject: "國語" | "英語" | "數學" | "安全宣導" | "禮貌品格";
+  subject: QuizSubject;
   question: string;
   options: string[];
   answerIndex: number;
@@ -131,6 +145,14 @@ export interface RewardCoupon {
   redeemed: boolean;
   redeemedAt?: string; // 家長標記「已兌現」的時間
   createdAt: string;
+}
+
+export interface QuizAttempt {
+  id: string;
+  childId: string;
+  subject: QuizSubject;
+  correct: boolean;
+  timestamp: string;
 }
 
 export interface ContentPack {
@@ -154,4 +176,11 @@ export interface Settings {
   soundEnabled: boolean;
   redemptionWeekday: number | null; // 全域預設兌獎日（0=週日）
   setupCompleted: boolean;
+  quizRoundsPerDay?: number; // 每天可作答回合數 1~3，預設 1
+  quizFullScorePoints?: number; // 5 題全對的獎勵點數，預設 5
+  quizPerCorrectPoints?: number; // 答對 3~4 題時每題點數，預設 1
+  quizFullScoreOnly?: boolean; // true = 全對才給點，預設 false
+  studyMinutes?: number; // 讀書計時一次要讀幾分鐘，預設 15
+  studyPoints?: number; // 讀書計時達成獎勵點數，預設 5
+  studyDailyLimit?: number; // 每天最多可完成幾次讀書計時，預設 2
 }

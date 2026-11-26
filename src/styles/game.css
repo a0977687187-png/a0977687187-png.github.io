@@ -824,6 +824,15 @@
   color: rgba(255, 255, 255, 0.75);
 }
 
+/* 啟動失敗（同步版多半是沒網路）：放在開場畫面上，配一顆重新整理鈕 */
+.splash-error {
+  position: relative;
+  max-width: 300px;
+  margin: 0 16px;
+  font-size: 17px;
+  color: #ffb3b5;
+}
+
 /* ---------- 得點慶祝 ---------- */
 .celebration-overlay {
   position: fixed;

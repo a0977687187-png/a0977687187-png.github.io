@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from "react";
 import type { Child, Settings } from "../types";
 import { listChildren, getSettings } from "../db/repository";
+import { initDatabase } from "../db/database";
 import { ensureCoreContentSeeded } from "../content/seed";
 
 export interface CelebrationPayload {
@@ -17,6 +18,8 @@ interface AppDataContextValue {
   selectedChildId: string | null;
   selectedChild: Child | null;
   loading: boolean;
+  /** 啟動時資料載入失敗（同步版通常是網路問題）的說明文字 */
+  loadError: string | null;
   setSelectedChildId: (id: string) => void;
   refreshChildren: () => Promise<void>;
   refreshSettings: () => Promise<void>;
@@ -36,6 +39,7 @@ export function AppDataProvider({ children: reactChildren }: { children: ReactNo
     () => localStorage.getItem(SELECTED_CHILD_KEY)
   );
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [celebration, setCelebration] = useState<CelebrationPayload | null>(null);
 
   const refreshChildren = useCallback(async () => {
@@ -49,15 +53,27 @@ export function AppDataProvider({ children: reactChildren }: { children: ReactNo
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
       try {
-        await ensureCoreContentSeeded();
+        // 先把舊版資料轉成新格式（同時確保 settings 存在），再補內建內容，最後才讀資料
+        await initDatabase();
+        try {
+          await ensureCoreContentSeeded();
+        } catch (err) {
+          console.error("內容包種子資料初始化失敗", err);
+        }
+        await Promise.all([refreshChildren(), refreshSettings()]);
       } catch (err) {
-        console.error("內容包種子資料初始化失敗", err);
+        console.error("資料載入失敗", err);
+        if (!cancelled) setLoadError("資料載入失敗，請確認網路連線後重新整理頁面。");
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      await Promise.all([refreshChildren(), refreshSettings()]);
-      setLoading(false);
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [refreshChildren, refreshSettings]);
 
   const setSelectedChildId = useCallback((id: string) => {
@@ -65,8 +81,9 @@ export function AppDataProvider({ children: reactChildren }: { children: ReactNo
     localStorage.setItem(SELECTED_CHILD_KEY, id);
   }, []);
 
+  // 還沒選過孩子，或記住的孩子已經不存在（重置資料、換了家庭代碼）時，改選第一個孩子
   useEffect(() => {
-    if (!selectedChildId && childList.length > 0) {
+    if (childList.length > 0 && !childList.some((c) => c.id === selectedChildId)) {
       setSelectedChildId(childList[0].id);
     }
   }, [childList, selectedChildId, setSelectedChildId]);
@@ -87,6 +104,7 @@ export function AppDataProvider({ children: reactChildren }: { children: ReactNo
     selectedChildId,
     selectedChild,
     loading,
+    loadError,
     setSelectedChildId,
     refreshChildren,
     refreshSettings,
