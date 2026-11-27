@@ -4,38 +4,33 @@ import { useParentAuth } from "../../state/ParentAuthContext";
 import { useAppData } from "../../state/AppDataContext";
 import { listMonsters, listRewardCoupons } from "../../db/repository";
 import {
+  ChartIcon,
   CoinIcon,
   DoorIcon,
+  GiftIcon,
   KidIcon,
   LockIcon,
-  MonsterIcon,
   ScrollIcon,
   SettingsIcon,
-  ShieldIcon,
-  StarIcon,
   SwordsIcon,
-  TicketIcon,
 } from "../../components/GameIcons";
-import type { ParentOutletContext } from "./parentOutlet";
+import type { ParentBadges, ParentOutletContext } from "./parentOutlet";
 
 type BadgeKey = "coupons" | "monsters";
 
+// 3×3 分頁（2026-11-25 定案）：第一排常用、第二排管理、第三排孩子／統計／設定。
+// 「關心」（第一排中間）和「健康」（第二排右邊）做好才加進來；相關的功能收在分組裡，點進去再分小頁。
 const NAV_ITEMS: Array<{ to: string; label: string; icon: ReactNode; end?: boolean; badge?: BadgeKey }> = [
   { to: "/parent", label: "快速給點", icon: <CoinIcon />, end: true },
+  { to: "/parent/rewards", label: "兌獎", icon: <GiftIcon />, badge: "coupons" },
   { to: "/parent/tasks", label: "任務管理", icon: <ScrollIcon /> },
-  { to: "/parent/monsters", label: "怪獸管理", icon: <MonsterIcon />, badge: "monsters" },
-  { to: "/parent/heroes", label: "英雄商店", icon: <ShieldIcon /> },
-  { to: "/parent/coupons", label: "獎勵券", icon: <TicketIcon />, badge: "coupons" },
+  { to: "/parent/adventure", label: "冒險", icon: <SwordsIcon />, badge: "monsters" },
   { to: "/parent/children", label: "孩子管理", icon: <KidIcon /> },
-  { to: "/parent/preview", label: "招式預覽", icon: <SwordsIcon /> },
+  { to: "/parent/stats", label: "統計報表", icon: <ChartIcon /> },
   { to: "/parent/settings", label: "設定", icon: <SettingsIcon /> },
-  { to: "/parent/about", label: "關於", icon: <StarIcon /> },
 ];
 
-interface Badges {
-  coupons: number; // 待兌現的獎勵券
-  noMonster: boolean; // 場上沒有怪獸，孩子沒得打
-}
+type Badges = ParentBadges;
 
 export function ParentLayout() {
   const { lock } = useParentAuth();
@@ -63,6 +58,7 @@ export function ParentLayout() {
 
   const outletContext: ParentOutletContext = {
     refreshBadges: () => void refreshBadges(),
+    badges,
   };
 
   function exitParentMode() {

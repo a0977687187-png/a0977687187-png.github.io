@@ -21,7 +21,24 @@ import { RecordsPage } from "./features/child/RecordsPage";
 import { BattlePage } from "./features/battle/BattlePage";
 import { HeroShopPage } from "./features/heroes/HeroShopPage";
 import { HeroManager } from "./features/parent/HeroManager";
+import { QuizManager } from "./features/parent/QuizManager";
+import { PrizeManager } from "./features/parent/PrizeManager";
+import { StatsPage } from "./features/parent/StatsPage";
+import { ParentSection, type SectionTab } from "./features/parent/ParentSection";
 import { AvatarIcon } from "./content/avatarRegistry";
+
+// 家長模式分組裡的小分頁（2026-11-25 定案的 3×3 分頁）
+const REWARD_TABS: SectionTab[] = [
+  { to: "coupons", label: "獎勵券", badge: "coupons" },
+  { to: "prizes", label: "獎品" },
+];
+
+const ADVENTURE_TABS: SectionTab[] = [
+  { to: "monsters", label: "怪獸", badge: "noMonster" },
+  { to: "heroes", label: "英雄" },
+  { to: "preview", label: "招式預覽" },
+  { to: "quiz", label: "題庫" },
+];
 
 function SplashScreen() {
   return (
@@ -93,13 +110,28 @@ function App() {
           <Route element={<ParentLayout />}>
             <Route index element={<ParentHome />} />
             <Route path="tasks" element={<TaskManager />} />
-            <Route path="monsters" element={<MonsterManager />} />
-            <Route path="heroes" element={<HeroManager />} />
-            <Route path="coupons" element={<CouponManager />} />
+            <Route path="rewards" element={<ParentSection label="兌獎" tabs={REWARD_TABS} />}>
+              <Route index element={<Navigate to="coupons" replace />} />
+              <Route path="coupons" element={<CouponManager />} />
+              <Route path="prizes" element={<PrizeManager />} />
+            </Route>
+            <Route path="adventure" element={<ParentSection label="冒險" tabs={ADVENTURE_TABS} />}>
+              <Route index element={<Navigate to="monsters" replace />} />
+              <Route path="monsters" element={<MonsterManager />} />
+              <Route path="heroes" element={<HeroManager />} />
+              <Route path="preview" element={<BattlePreview />} />
+              <Route path="quiz" element={<QuizManager />} />
+            </Route>
             <Route path="children" element={<ChildManager />} />
-            <Route path="preview" element={<BattlePreview />} />
+            <Route path="stats" element={<StatsPage />} />
             <Route path="settings" element={<SettingsPage />} />
-            <Route path="about" element={<AboutPage />} />
+            <Route path="settings/about" element={<AboutPage />} />
+            {/* 公司版的舊網址，導到分組後的新位置 */}
+            <Route path="coupons" element={<Navigate to="/parent/rewards/coupons" replace />} />
+            <Route path="monsters" element={<Navigate to="/parent/adventure/monsters" replace />} />
+            <Route path="heroes" element={<Navigate to="/parent/adventure/heroes" replace />} />
+            <Route path="preview" element={<Navigate to="/parent/adventure/preview" replace />} />
+            <Route path="about" element={<Navigate to="/parent/settings/about" replace />} />
           </Route>
         </Route>
 

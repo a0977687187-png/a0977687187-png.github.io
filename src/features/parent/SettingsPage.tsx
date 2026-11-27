@@ -290,7 +290,7 @@ export function SettingsPage() {
         </button>
       </div>
 
-      <button className="secondary-btn about-link" onClick={() => navigate("/parent/about")}>
+      <button className="secondary-btn about-link" onClick={() => navigate("/parent/settings/about")}>
         <span className="p-card-icon" aria-hidden="true">
           <StarIcon />
         </span>

@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { useAppData } from "../../state/AppDataContext";
 import { createChild, updateChild } from "../../db/repository";
-import type { AgeGroup, Child } from "../../types";
+import type { AgeGroup, Child, QuizSubject } from "../../types";
 import { Modal } from "../../components/Modal";
 import { ChildAvatar } from "../../components/ChildAvatar";
 import { CoinIcon } from "../../components/GameIcons";
 
 const AVATAR_OPTIONS = ["🦁", "🐯", "🐰", "🐻", "🐼", "🐨", "🦊", "🐶", "🐱", "🦄", "🐸", "🐵"];
 const AGE_GROUPS: AgeGroup[] = ["幼稚園", "小一小二", "小三小四", "小五小六"];
+const QUIZ_SUBJECTS: QuizSubject[] = ["國語", "英語", "數學", "安全宣導", "禮貌品格"];
 
 export function ChildManager() {
   const { children, refreshChildren, setSelectedChildId, selectedChildId } = useAppData();
@@ -16,12 +17,14 @@ export function ChildManager() {
   const [name, setName] = useState("");
   const [ageGroup, setAgeGroup] = useState<AgeGroup>("小一小二");
   const [avatar, setAvatar] = useState(AVATAR_OPTIONS[0]);
+  const [quizSubjects, setQuizSubjects] = useState<QuizSubject[]>(QUIZ_SUBJECTS);
 
   function openNew() {
     setEditing(null);
     setName("");
     setAgeGroup("小一小二");
     setAvatar(AVATAR_OPTIONS[0]);
+    setQuizSubjects(QUIZ_SUBJECTS);
     setShowForm(true);
   }
 
@@ -30,15 +33,23 @@ export function ChildManager() {
     setName(child.name);
     setAgeGroup(child.ageGroup);
     setAvatar(child.avatar);
+    setQuizSubjects(child.quizSubjects?.length ? child.quizSubjects : QUIZ_SUBJECTS);
     setShowForm(true);
+  }
+
+  /** 每日測驗要出的科目，至少要留一科 */
+  function toggleSubject(s: QuizSubject) {
+    setQuizSubjects((list) =>
+      list.includes(s) ? (list.length > 1 ? list.filter((x) => x !== s) : list) : QUIZ_SUBJECTS.filter((x) => x === s || list.includes(x)),
+    );
   }
 
   async function submit() {
     if (!name.trim()) return;
     if (editing) {
-      await updateChild(editing.id, { name: name.trim(), ageGroup, avatar });
+      await updateChild(editing.id, { name: name.trim(), ageGroup, avatar, quizSubjects });
     } else {
-      const child = await createChild({ name: name.trim(), ageGroup, avatar, redemptionWeekday: 0 });
+      const child = await createChild({ name: name.trim(), ageGroup, avatar, redemptionWeekday: 0, quizSubjects });
       setSelectedChildId(child.id);
     }
     await refreshChildren();
@@ -106,6 +117,22 @@ export function ChildManager() {
                   onClick={() => setAvatar(a)}
                 >
                   {a}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="field">
+            <span className="field-label">每日測驗要出哪些科目（至少一科）</span>
+            <div className="chip-row" role="group" aria-label="測驗科目">
+              {QUIZ_SUBJECTS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  className={`chip-btn${quizSubjects.includes(s) ? " active" : ""}`}
+                  aria-pressed={quizSubjects.includes(s)}
+                  onClick={() => toggleSubject(s)}
+                >
+                  {s}
                 </button>
               ))}
             </div>

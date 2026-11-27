@@ -133,7 +133,7 @@ export function ParentHome() {
       )}
 
       {pendingCoupons > 0 && (
-        <button className="notice-card" onClick={() => navigate("/parent/coupons")}>
+        <button className="notice-card" onClick={() => navigate("/parent/rewards/coupons")}>
           <span className="notice-icon" aria-hidden="true">
             <TicketIcon />
           </span>
@@ -148,7 +148,7 @@ export function ParentHome() {
       )}
 
       {selectedChild && monsterStatus !== "active" && (
-        <button className="notice-card" onClick={() => navigate("/parent/monsters")}>
+        <button className="notice-card" onClick={() => navigate("/parent/adventure/monsters")}>
           <span className="notice-icon" aria-hidden="true">
             <MonsterIcon />
           </span>

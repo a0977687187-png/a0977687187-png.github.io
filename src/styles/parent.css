@@ -1316,3 +1316,417 @@ input[aria-invalid="true"] {
     padding: 18px;
   }
 }
+
+/* ---------- 題庫（冒險 → 題庫） ---------- */
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+}
+
+.check-row input,
+.option-row input[type="radio"] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--sun-dark);
+}
+
+.option-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.question-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.question-card.is-off {
+  opacity: 0.55;
+}
+
+.question-text {
+  font-size: 17px;
+}
+
+.question-answer {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+/* ---------- 獎品（兌獎 → 獎品） ---------- */
+.prize-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.prize-row.is-off {
+  opacity: 0.6;
+}
+
+.prize-row-text {
+  flex: 1;
+  min-width: 140px;
+}
+
+.prize-row-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 17px;
+}
+
+.prize-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+.prize-row-meta svg {
+  width: 18px;
+  height: 18px;
+}
+
+.prize-row-actions {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.prize-row-actions > button {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* ---------- 統計報表（配色經 dataviz 驗證：得點 --sky-top、扣點 --berry，白底） ---------- */
+.stats-page.is-loading .card,
+.stats-page.is-loading .stat-tiles {
+  opacity: 0.55;
+}
+
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 10px;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 6px 0 rgba(6, 16, 24, 0.45);
+}
+
+.stat-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.stat-value {
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.15;
+}
+
+.stat-value small {
+  margin-left: 2px;
+  font-family: var(--font-body);
+  font-weight: normal;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.swatch.earn {
+  background: var(--sky-top);
+}
+
+.swatch.deduct {
+  background: var(--berry);
+}
+
+.chart-legend {
+  display: flex;
+  gap: 16px;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.daily-chart {
+  position: relative;
+}
+
+.daily-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.chart-zero {
+  stroke: #d7e3ee;
+  stroke-width: 1;
+}
+
+.daily-chart .bar.earn {
+  fill: var(--sky-top);
+}
+
+.daily-chart .bar.deduct {
+  fill: var(--berry);
+}
+
+.chart-hit {
+  fill: transparent;
+}
+
+.chart-col {
+  cursor: pointer;
+  outline: none;
+}
+
+.chart-col.is-active .bar {
+  opacity: 0.75;
+}
+
+.chart-col:focus-visible .chart-hit {
+  fill: rgba(58, 149, 220, 0.08);
+}
+
+.chart-axis {
+  font-size: 11px;
+  fill: var(--ink-soft);
+  text-anchor: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-peak {
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: 12px;
+  fill: var(--ink);
+  text-anchor: middle;
+}
+
+.chart-tip {
+  position: absolute;
+  top: -6px;
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid #d7e3ee;
+  background: #fff;
+  color: var(--ink-soft);
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 16px rgba(12, 28, 39, 0.18);
+  z-index: 5;
+}
+
+.chart-tip b {
+  font-weight: normal;
+  color: var(--ink);
+}
+
+.chart-tip strong {
+  font-family: var(--font-num);
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.tip-key {
+  display: inline-block;
+  width: 12px;
+  height: 2px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-radius: 1px;
+}
+
+.tip-key.earn {
+  background: var(--sky-top);
+}
+
+.tip-key.deduct {
+  background: var(--berry);
+}
+
+.chart-table summary {
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--color-secondary);
+}
+
+.chart-table table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-table th,
+.chart-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid #eef2f6;
+  text-align: right;
+}
+
+.chart-table th:first-child {
+  text-align: left;
+  font-weight: normal;
+}
+
+.meter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meter-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 7.5em) 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.meter-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+}
+
+.meter-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #e8f2fb;
+  overflow: hidden;
+}
+
+.meter-track.quiz {
+  background: #ecebfd;
+}
+
+.meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.meter-fill.earn {
+  background: var(--sky-top);
+}
+
+.meter-fill.quiz {
+  background: var(--violet);
+}
+
+.meter-value {
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.meter-value small {
+  font-family: var(--font-body);
+  font-weight: normal;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 350px) {
+  .meter-list li {
+    grid-template-columns: 1fr auto;
+  }
+
+  .meter-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* ---------- 分組頁上方的小分頁（兌獎：獎勵券／獎品；冒險：怪獸／英雄／招式預覽／題庫） ---------- */
+.section-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 4px;
+  border-radius: 16px;
+  background: rgba(12, 28, 39, 0.45);
+  border: 1px solid var(--night-line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.section-tab {
+  position: relative;
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 15px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.section-tab.active {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 3px 0 rgba(6, 16, 24, 0.45);
+}
+
+.section-tab:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.tab-badge.inline {
+  position: static;
+  margin-left: 2px;
+}
