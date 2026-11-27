@@ -24,8 +24,9 @@
 }
 
 .battle-page .battle-stage {
-  --hud-top: 72px;
-  height: 404px;
+  /* 怪獸血條排在頂列下方；頂列多了狀態列的安全區域，血條和舞台一起往下挪 */
+  --hud-top: calc(72px + env(safe-area-inset-top));
+  height: calc(404px + env(safe-area-inset-top));
 }
 
 .battle-coins {

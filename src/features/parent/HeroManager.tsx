@@ -15,7 +15,13 @@ import {
   type HeroCatalog,
 } from "../../db/repository";
 import type { Hero, Skill } from "../../types";
-import { CUSTOM_PACK_ID, CUSTOM_HERO_NAME_MAX, CUSTOM_SKILL_NAME_MAX, STARTER_HERO_ID } from "../../content/heroesSeed";
+import {
+  CUSTOM_PACK_ID,
+  CUSTOM_HERO_NAME_MAX,
+  CUSTOM_SKILL_DEFAULT_NAME,
+  CUSTOM_SKILL_NAME_MAX,
+  STARTER_HERO_ID,
+} from "../../content/heroesSeed";
 import { ANIMATION_LABELS } from "../../content/skillPreviews";
 import { HeroArt } from "../../components/HeroArt";
 import { Modal } from "../../components/Modal";
@@ -47,6 +53,9 @@ const PARTICLES: Array<{ value: Skill["particleShape"]; label: string }> = [
   { value: "bubble", label: "泡泡" },
   { value: "bolt", label: "閃電" },
   { value: "flame", label: "火焰" },
+  { value: "leaf", label: "葉子" },
+  { value: "note", label: "音符" },
+  { value: "boom", label: "爆炸" },
 ];
 
 function toInt(text: string): number {
@@ -254,7 +263,8 @@ function CustomHeroForm({ hero, skill, dailyDefault, onCancel, onSave }: CustomH
   const price = toInt(priceText);
   const priceOk = inPriceRange(price);
   const hasPhoto = avatar.startsWith("data:image/");
-  const valid = hasPhoto && name.trim().length > 0 && skillName.trim().length > 0 && priceOk && !photoBusy;
+  // 招式名選填：沒填就用「神秘必殺技！」，不擋存檔（2026-11-25 定案）
+  const valid = hasPhoto && name.trim().length > 0 && priceOk && !photoBusy;
 
   async function onFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -329,11 +339,13 @@ function CustomHeroForm({ hero, skill, dailyDefault, onCancel, onSave }: CustomH
       {!priceOk && <span className="form-error">價格請填 0～{MAX_SHOP_PRICE}</span>}
 
       <label className="field">
-        <span className="field-label">招式名稱（戰鬥時跳出的字卡，最多 {CUSTOM_SKILL_NAME_MAX} 個字）</span>
+        <span className="field-label">
+          招式名稱（選填，戰鬥時跳出的字卡，最多 {CUSTOM_SKILL_NAME_MAX} 個字；沒填就叫「{CUSTOM_SKILL_DEFAULT_NAME}」）
+        </span>
         <input
           value={skillName}
           maxLength={CUSTOM_SKILL_NAME_MAX}
-          placeholder="例如：香蕉迴旋斬！"
+          placeholder={CUSTOM_SKILL_DEFAULT_NAME}
           onChange={(e) => setSkillName(e.target.value)}
         />
       </label>
@@ -404,7 +416,7 @@ function CustomHeroForm({ hero, skill, dailyDefault, onCancel, onSave }: CustomH
 
       <div className="hm-skill-card" style={{ "--skill": effectColor } as CSSProperties} aria-label="招式字卡預覽">
         <span className="hm-skill-kicker">招式</span>
-        <span className="hm-skill-name">{skillName.trim() || "（招式名稱）"}</span>
+        <span className="hm-skill-name">{skillName.trim() || CUSTOM_SKILL_DEFAULT_NAME}</span>
       </div>
 
       <SavingEstimate dailyText={dailyText} onDailyText={setDailyText} points={price} what="買到這位英雄" />

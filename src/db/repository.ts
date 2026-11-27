@@ -4,6 +4,7 @@ import {
   CORE_SKILLS,
   CUSTOM_HERO_NAME_MAX,
   CUSTOM_PACK_ID,
+  CUSTOM_SKILL_DEFAULT_NAME,
   CUSTOM_SKILL_NAME_MAX,
   STARTER_HERO_ID,
 } from "../content/heroesSeed";
@@ -830,7 +831,7 @@ const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 export async function saveCustomHero(heroId: string | null, draft: CustomHeroDraft): Promise<Hero> {
   if (!draft.avatar.startsWith("data:image/")) throw new Error("請先上傳英雄的圖片");
   const name = draft.name.trim().slice(0, CUSTOM_HERO_NAME_MAX) || "神秘英雄";
-  const skillName = draft.skillName.trim().slice(0, CUSTOM_SKILL_NAME_MAX) || "神秘必殺技！";
+  const skillName = draft.skillName.trim().slice(0, CUSTOM_SKILL_NAME_MAX) || CUSTOM_SKILL_DEFAULT_NAME;
   // 特效色會寫進戰鬥特效的 SVG，只接受 #rrggbb
   const effectColor = HEX_COLOR.test(draft.effectColor) ? draft.effectColor : "#f7c948";
   const effects = { name: skillName, effectColor, animationType: draft.animationType, particleShape: draft.particleShape };

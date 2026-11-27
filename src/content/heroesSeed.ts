@@ -15,6 +15,8 @@ export const CUSTOM_PACK_ID = "custom";
 export const CUSTOM_HERO_NAME_MAX = 10;
 /** 自訂招式名的長度上限：戰鬥字卡是 27px 一行，8 個字在 320px 的手機上還放得下 */
 export const CUSTOM_SKILL_NAME_MAX = 8;
+/** 家長自訂英雄沒填招式名時用的名字（招式名選填，2026-11-25 定案） */
+export const CUSTOM_SKILL_DEFAULT_NAME = "神秘必殺技！";
 
 export const CORE_SKILLS: Skill[] = [
   // 小勇者阿光
