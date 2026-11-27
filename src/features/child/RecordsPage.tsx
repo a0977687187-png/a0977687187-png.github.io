@@ -2,9 +2,13 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAppData } from "../../state/AppDataContext";
-import { listLedger, listMonsters, listRewardCoupons } from "../../db/repository";
+import { useParentAuth } from "../../state/ParentAuthContext";
+import { listLedger, listMonsters, listRewardCoupons, redeemCoupon } from "../../db/repository";
 import type { LedgerRefType, Monster, PointLedgerEntry, RewardCoupon } from "../../types";
 import { CouponTicket } from "../../components/CouponTicket";
+import { Modal } from "../../components/Modal";
+import { PinPad } from "../../components/PinPad";
+import { sfx } from "../battle/sfx";
 import { MonsterArt } from "../../components/MonsterArt";
 import {
   AlertIcon,
@@ -131,7 +135,12 @@ export function RecordsPage() {
               <span />
             </div>
           ) : tab === "coupons" ? (
-            <CouponsPanel coupons={coupons} monsters={monsters} onBattle={() => navigate("/child/battle")} />
+            <CouponsPanel
+              coupons={coupons}
+              monsters={monsters}
+              onBattle={() => navigate("/child/battle")}
+              onRedeemed={(next) => setCoupons((list) => list.map((c) => (c.id === next.id ? next : c)))}
+            />
           ) : tab === "gallery" ? (
             <GalleryPanel monsters={monsters} onBattle={() => navigate("/child/battle")} />
           ) : (
@@ -159,11 +168,54 @@ function CouponsPanel({
   coupons,
   monsters,
   onBattle,
+  onRedeemed,
 }: {
   coupons: RewardCoupon[];
   monsters: Monster[];
   onBattle: () => void;
+  onRedeemed: (coupon: RewardCoupon) => void;
 }) {
+  const { verifyPin, lockedUntil } = useParentAuth();
+  const [picked, setPicked] = useState<RewardCoupon | null>(null);
+  const [done, setDone] = useState(false);
+  const [pin, setPin] = useState("");
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  // 已兌換的券預設收起來，點開才看得到，畫面不會越來越長
+  const [showRedeemed, setShowRedeemed] = useState(false);
+
+  function open(coupon: RewardCoupon) {
+    setPicked(coupon);
+    setDone(false);
+    setPin("");
+    setPinError(null);
+  }
+
+  function close() {
+    if (!busy) setPicked(null);
+  }
+
+  async function onPinComplete(value: string) {
+    if (!picked) return;
+    // verifyPin 只確認 PIN、不會打開家長模式
+    if (!verifyPin(value)) {
+      setPin("");
+      setPinError(lockedUntil && Date.now() < lockedUntil ? "PIN 錯太多次了，請等一分鐘再試" : "PIN 不對喔，請爸爸媽媽再輸入一次");
+      return;
+    }
+    setBusy(true);
+    try {
+      onRedeemed(await redeemCoupon(picked.id));
+      setDone(true);
+      sfx.fanfare();
+    } catch (err) {
+      setPin("");
+      setPinError((err as Error).message || "兌換失敗，請再試一次");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (coupons.length === 0) {
     return (
       <EmptyState
@@ -189,24 +241,79 @@ function CouponsPanel({
       {pending.length > 0 && (
         <>
           <span className="section-tag">還沒兌換的券</span>
-          <p className="records-hint">把券拿給爸爸媽媽看，就能兌換獎勵！</p>
+          <p className="records-hint">按「兌換」，請爸爸媽媽輸入 PIN，就能兌換獎勵！</p>
           <div className="ticket-list">
             {pending.map((c) => (
-              <CouponTicket key={c.id} coupon={c} avatar={avatarOf(c)} />
+              <CouponTicket
+                key={c.id}
+                coupon={c}
+                avatar={avatarOf(c)}
+                action={
+                  <button className="primary-btn sm ticket-action" onClick={() => open(c)}>
+                    兌換
+                  </button>
+                }
+              />
             ))}
           </div>
         </>
       )}
       {redeemed.length > 0 && (
         <>
-          <span className="section-tag">已經兌換的券</span>
-          <div className="ticket-list">
-            {redeemed.map((c) => (
-              <CouponTicket key={c.id} coupon={c} avatar={avatarOf(c)} />
-            ))}
-          </div>
+          <button
+            className="redeemed-toggle"
+            aria-expanded={showRedeemed}
+            onClick={() => setShowRedeemed((v) => !v)}
+          >
+            <span className="section-tag">已經兌換的券（{redeemed.length}）</span>
+            <span className="redeemed-toggle-hint">{showRedeemed ? "收起來" : "點我看看"}</span>
+          </button>
+          {showRedeemed && (
+            <div className="ticket-list">
+              {redeemed.map((c) => (
+                <CouponTicket key={c.id} coupon={c} avatar={avatarOf(c)} />
+              ))}
+            </div>
+          )}
         </>
       )}
+
+      <Modal open={picked !== null} onClose={close} className="kid-modal">
+        {picked && (
+          <div className="kid-sheet" role="dialog" aria-labelledby="coupon-title">
+            <span className="badge-circle xl" style={{ "--tone": "#ff8a5b" } as CSSProperties} aria-hidden="true">
+              <TicketIcon />
+            </span>
+            {done ? (
+              <>
+                <h3 className="kid-sheet-title" id="coupon-title">
+                  兌換成功！
+                </h3>
+                <p className="kid-sheet-text">記得跟爸爸媽媽拿【{picked.reward}】喔！</p>
+                <button className="primary-btn kid-sheet-btn" onClick={close}>
+                  太好了！
+                </button>
+              </>
+            ) : (
+              <>
+                <h3 className="kid-sheet-title" id="coupon-title">
+                  請爸爸媽媽輸入 PIN
+                </h3>
+                <p className="kid-sheet-text">兌換獎勵【{picked.reward}】</p>
+                <PinPad value={pin} onChange={setPin} onComplete={onPinComplete} />
+                {pinError && (
+                  <p className="form-error" role="alert">
+                    {pinError}
+                  </p>
+                )}
+                <button className="secondary-btn kid-sheet-btn" onClick={close} disabled={busy}>
+                  取消
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </Modal>
     </>
   );
 }

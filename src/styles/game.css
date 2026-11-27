@@ -1915,3 +1915,24 @@
 .study-celebration .celebration-icon {
   animation: coin-pop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
+
+/* 我的紀錄：已兌換的券預設收起來，整列可以點開 */
+.redeemed-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 2px;
+  border: none;
+  border-top: 1px solid var(--night-line);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.redeemed-toggle-hint {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+}
