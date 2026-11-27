@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppData } from "../../state/AppDataContext";
-import { listMonsters, listLedger, listRewardCoupons } from "../../db/repository";
+import { getStudyStatus, listMonsters, listLedger, listRewardCoupons, type StudyStatus } from "../../db/repository";
 import type { Monster } from "../../types";
 import { ChildAvatar } from "../../components/ChildAvatar";
 import { PointsDisplay } from "../../components/PointsDisplay";
@@ -15,6 +15,7 @@ import {
   GearIcon,
   GiftIcon,
   HeartIcon,
+  HourglassIcon,
   ScrollIcon,
   ShieldIcon,
   SwordsIcon,
@@ -38,15 +39,18 @@ export function ChildHome() {
   const [lastDefeated, setLastDefeated] = useState<Monster | null>(null);
   const [pendingCoupons, setPendingCoupons] = useState(0);
   const [todayPoints, setTodayPoints] = useState(0);
+  const [study, setStudy] = useState<StudyStatus | null>(null);
 
   useEffect(() => {
     (async () => {
       if (!selectedChild) return;
-      const [monsters, ledger, coupons] = await Promise.all([
+      const [monsters, ledger, coupons, studyStatus] = await Promise.all([
         listMonsters(selectedChild.id),
         listLedger(selectedChild.id),
         listRewardCoupons(selectedChild.id),
+        getStudyStatus(selectedChild.id),
       ]);
+      setStudy(studyStatus);
       setMonster(monsters.find((m) => m.status === "挑戰中") ?? null);
       const defeated = monsters
         .filter((m) => m.status === "已擊倒")
@@ -221,6 +225,22 @@ export function ChildHome() {
             onClick={() => navigate("/child/prizes")}
           />
         </div>
+        <button className="record-banner study-banner" onClick={() => navigate("/child/study")}>
+          <span className="badge-circle" style={{ "--tone": "#33c08f" } as CSSProperties} aria-hidden="true">
+            <HourglassIcon />
+          </span>
+          <span className="record-banner-text">
+            <span className="record-banner-label">讀書時間</span>
+            <span className="record-banner-caption">
+              {study ? `專心 ${study.minutes} 分鐘拿 ${study.points} 點` : "專心讀書拿點數"}
+            </span>
+          </span>
+          {study && (
+            <span className={`count-pill${study.canStudy ? "" : " is-done"}`}>
+              今天 {Math.min(study.completedToday, study.dailyLimit)}/{study.dailyLimit}
+            </span>
+          )}
+        </button>
         <button className="record-banner" onClick={() => navigate(recordsPath)}>
           <span className="badge-circle" style={{ "--tone": "#ff8a5b" } as CSSProperties} aria-hidden="true">
             <TicketIcon />

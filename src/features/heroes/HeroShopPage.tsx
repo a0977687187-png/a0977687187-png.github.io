@@ -2,7 +2,7 @@
 // - 出戰設定：選一位擁有的英雄出戰、選這位英雄要用的招式；沒學會的招式用點數解鎖，解鎖播「習得新招式！」。
 // - 英雄收藏：擁有的英雄正常顯示；還沒有的顯示剪影＋價格，點數夠才能買（確認框二次確認），買到播「新英雄登場！」。
 // 買英雄、解鎖招式和打怪用同一個點數池，畫面上直接顯示「還差幾點」，讓孩子練習存點數。
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppData } from "../../state/AppDataContext";
 import {
@@ -19,16 +19,14 @@ import {
 import type { Hero, Skill } from "../../types";
 import { ANIMATION_LABELS } from "../../content/skillPreviews";
 import { HeroArt } from "../../components/HeroArt";
+import { ArmedButton, NeedMore, PriceMath } from "../../components/KidConfirm";
 import { Modal } from "../../components/Modal";
 import { PointsDisplay } from "../../components/PointsDisplay";
 import { SkillParticle } from "../../components/SkillParticle";
-import { BackIcon, CoinIcon, LockIcon, ScrollIcon, ShieldIcon, SwordsIcon } from "../../components/GameIcons";
+import { BackIcon, CoinIcon, LockIcon, ShieldIcon, SwordsIcon } from "../../components/GameIcons";
 import { sfx, vibrate } from "../battle/sfx";
 import { HeroUnboxOverlay } from "./HeroUnboxOverlay";
 import { SkillLearnedOverlay } from "./SkillLearnedOverlay";
-
-/** 確認框打開後，確定鍵要等一下才能按：連點兩下時第二下不會直接按到「確定購買」 */
-const ARM_DELAY_MS = 600;
 
 interface SpendPop {
   key: number;
@@ -36,64 +34,6 @@ interface SpendPop {
 }
 
 type SkillTarget = { hero: Hero; skill: Skill };
-
-function ArmedButton({
-  className,
-  onClick,
-  disabled,
-  children,
-}: {
-  className: string;
-  onClick: () => void;
-  disabled?: boolean;
-  children: ReactNode;
-}) {
-  const [armed, setArmed] = useState(false);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setArmed(true), ARM_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
-  return (
-    <button className={`${className}${armed ? "" : " is-arming"}`} onClick={onClick} disabled={disabled || !armed}>
-      {children}
-    </button>
-  );
-}
-
-/** 「價格／你有／買完剩」三格算式 */
-function PriceMath({ price, points, verb }: { price: number; points: number; verb: string }) {
-  const short = Math.max(0, price - points);
-  return (
-    <div className="price-math">
-      <span className="price-cell">
-        <small>{verb}</small>
-        <b className="num">{price}</b>點
-      </span>
-      <span className="price-cell">
-        <small>你有</small>
-        <b className={`num${short > 0 ? " short" : ""}`}>{points}</b>點
-      </span>
-      <span className="price-cell">
-        <small>{short > 0 ? "還差" : "用完剩"}</small>
-        <b className={`num${short > 0 ? " short" : " left"}`}>{short > 0 ? short : points - price}</b>點
-      </span>
-    </div>
-  );
-}
-
-function NeedMore({ short, onTasks }: { short: number; onTasks: () => void }) {
-  return (
-    <div className="need-more" role="status">
-      <span>
-        還差 <b className="num">{short}</b> 點，去完成任務存點數吧！
-      </span>
-      <button className="need-more-btn" onClick={onTasks}>
-        <ScrollIcon />
-        看我的任務
-      </button>
-    </div>
-  );
-}
 
 export function HeroShopPage() {
   const { selectedChild, settings, refreshChildren } = useAppData();

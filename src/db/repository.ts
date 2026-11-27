@@ -22,6 +22,8 @@ import type {
   LedgerRefType,
   Prize,
   Question,
+  QuizAttempt,
+  QuizSubject,
   RewardCoupon,
   Settings,
 } from "../types";
@@ -880,7 +882,7 @@ export async function deleteCustomHero(heroId: string): Promise<void> {
   });
 }
 
-// ---------- Prizes ----------
+// ---------- Prizes（說明書 3.6 獎品兌換） ----------
 export async function listPrizes(childId?: string): Promise<Prize[]> {
   const all = await getAll<Prize>("prizes");
   return childId ? all.filter((p) => p.childId === childId) : all;
@@ -892,9 +894,177 @@ export async function createPrize(data: Omit<Prize, "id">): Promise<Prize> {
   return prize;
 }
 
-// ---------- Questions ----------
+export async function updatePrize(id: string, patch: Partial<Prize>): Promise<Prize | undefined> {
+  const existing = await getById<Prize>("prizes", id);
+  if (!existing) return undefined;
+  const next = { ...existing, ...patch };
+  await put("prizes", next);
+  return next;
+}
+
+export async function deletePrize(id: string): Promise<void> {
+  await remove("prizes", id);
+}
+
+/**
+ * 兌換獎品（家長輸入 PIN 確認後才呼叫）：扣點、寫流水帳、有庫存就減一，同一個交易完成。
+ * 點數不夠、沒庫存、已下架時丟出錯誤，什麼都不會寫。
+ */
+export async function redeemPrize(childId: string, prizeId: string): Promise<{ child: Child; prize: Prize }> {
+  return transact(["children", "prizes", "pointLedger"], async (tx) => {
+    const child = await tx.get<Child>("children", childId);
+    if (!child) throw new Error("找不到孩子的資料");
+    const prize = await tx.get<Prize>("prizes", prizeId);
+    if (!prize || prize.childId !== childId || !prize.active) throw new Error("這個獎品已經下架了");
+    if (prize.stock !== undefined && prize.stock <= 0) throw new Error("這個獎品已經換完了");
+    const cost = Math.max(0, Math.round(prize.cost));
+    if (child.pointsCache < cost) throw new Error("點數不夠");
+
+    const updatedChild: Child = { ...child, pointsCache: child.pointsCache - cost };
+    const updatedPrize: Prize = prize.stock !== undefined ? { ...prize, stock: prize.stock - 1 } : prize;
+    tx.put("children", updatedChild);
+    tx.put("prizes", updatedPrize);
+    tx.put("pointLedger", {
+      id: uid(),
+      childId,
+      delta: -cost,
+      reason: `兌換獎品【${prize.name}】`,
+      refType: "redeem",
+      refId: prize.id,
+      timestamp: nowIso(),
+    } satisfies PointLedgerEntry);
+    return { child: updatedChild, prize: updatedPrize };
+  });
+}
+
+// ---------- Questions（說明書 3.5 每日測驗） ----------
 export async function listQuestions(): Promise<Question[]> {
   return getAll<Question>("questions");
+}
+
+export async function createQuestion(data: Omit<Question, "id">): Promise<Question> {
+  const question: Question = { ...data, id: uid() };
+  await put("questions", question);
+  return question;
+}
+
+export async function updateQuestion(id: string, patch: Partial<Question>): Promise<Question | undefined> {
+  const existing = await getById<Question>("questions", id);
+  if (!existing) return undefined;
+  const next = { ...existing, ...patch };
+  await put("questions", next);
+  return next;
+}
+
+export async function deleteQuestion(id: string): Promise<void> {
+  await remove("questions", id);
+}
+
+// 測驗的「今天」沿用家裡版的格式（Date.toDateString），同步資料裡已經存了這種格式
+function quizDayStr(): string {
+  return new Date().toDateString();
+}
+
+function shuffle<T>(arr: T[]): T[] {
+  const copy = arr.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+export const QUIZ_QUESTIONS_PER_ROUND = 5;
+
+export interface QuizStatus {
+  roundsUsedToday: number;
+  roundsAllowed: number;
+  canPlay: boolean;
+}
+
+export async function getQuizStatus(childId: string): Promise<QuizStatus> {
+  const [child, settings] = await Promise.all([getChild(childId), getSettings()]);
+  const roundsAllowed = settings.quizRoundsPerDay ?? 1;
+  const roundsUsedToday = child?.quizDaily?.date === quizDayStr() ? child.quizDaily.rounds : 0;
+  return { roundsUsedToday, roundsAllowed, canPlay: roundsUsedToday < roundsAllowed };
+}
+
+/** 抽一回合的題目：依孩子的年齡層與家長勾選的科目，當天出過的題目不重複。 */
+export async function startQuizRound(childId: string): Promise<Question[]> {
+  const child = await getChild(childId);
+  if (!child) return [];
+  const usedToday = child.quizDaily?.date === quizDayStr() ? child.quizDaily.usedQuestionIds : [];
+  const pool = (await listQuestions()).filter(
+    (q) =>
+      q.active &&
+      q.ageGroup === child.ageGroup &&
+      (!child.quizSubjects || child.quizSubjects.length === 0 || child.quizSubjects.includes(q.subject)) &&
+      !usedToday.includes(q.id),
+  );
+  return shuffle(pool).slice(0, QUIZ_QUESTIONS_PER_ROUND);
+}
+
+export interface QuizResult {
+  child: Child;
+  awardedPoints: number;
+}
+
+/** 這一回合答對幾題能拿幾點（規則由家長在題庫管理設定） */
+export function quizReward(settings: Settings, correctCount: number): number {
+  const fullScorePoints = settings.quizFullScorePoints ?? 5;
+  const perCorrectPoints = settings.quizPerCorrectPoints ?? 1;
+  const fullScoreOnly = settings.quizFullScoreOnly ?? false;
+  if (correctCount >= QUIZ_QUESTIONS_PER_ROUND) return fullScorePoints;
+  if (!fullScoreOnly && correctCount >= 3) return correctCount * perCorrectPoints;
+  return 0;
+}
+
+/** 交卷：記下今天用過的題目與回合數，有拿到點就入帳，全部在同一個交易裡完成。 */
+export async function submitQuizResult(childId: string, questionIds: string[], correctCount: number): Promise<QuizResult> {
+  const settings = await getSettings();
+  return transact(["children", "pointLedger"], async (tx) => {
+    const child = await tx.get<Child>("children", childId);
+    if (!child) throw new Error("找不到孩子的資料");
+    const today = quizDayStr();
+    const sameDay = child.quizDaily?.date === today;
+    const awardedPoints = quizReward(settings, correctCount);
+    const updatedChild: Child = {
+      ...child,
+      pointsCache: child.pointsCache + awardedPoints,
+      quizDaily: {
+        date: today,
+        usedQuestionIds: [...(sameDay ? child.quizDaily!.usedQuestionIds : []), ...questionIds],
+        rounds: (sameDay ? child.quizDaily!.rounds : 0) + 1,
+      },
+    };
+    tx.put("children", updatedChild);
+    if (awardedPoints > 0) {
+      tx.put("pointLedger", {
+        id: uid(),
+        childId,
+        delta: awardedPoints,
+        reason: `每日測驗答對 ${correctCount} 題`,
+        refType: "quiz",
+        timestamp: nowIso(),
+      } satisfies PointLedgerEntry);
+    }
+    return { child: updatedChild, awardedPoints };
+  });
+}
+
+export async function setChildQuizSubjects(childId: string, subjects: QuizSubject[]): Promise<void> {
+  await updateChild(childId, { quizSubjects: subjects });
+}
+
+// ---------- 測驗作答紀錄（統計報表：各科答對率） ----------
+export async function logQuizAttempt(childId: string, subject: QuizSubject, correct: boolean): Promise<void> {
+  const attempt: QuizAttempt = { id: uid(), childId, subject, correct, timestamp: nowIso() };
+  await put("quizAttempts", attempt);
+}
+
+export async function listQuizAttempts(childId?: string): Promise<QuizAttempt[]> {
+  const all = await getAll<QuizAttempt>("quizAttempts");
+  return childId ? all.filter((a) => a.childId === childId) : all;
 }
 
 // ---------- Reward coupons ----------

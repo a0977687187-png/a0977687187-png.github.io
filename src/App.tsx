@@ -4,7 +4,9 @@ import { APP_NAME, PRODUCER } from "./appInfo";
 import { SetupWizard } from "./features/setupWizard/SetupWizard";
 import { ChildHome } from "./features/child/ChildHome";
 import { TaskListReadonly } from "./features/child/TaskListReadonly";
-import { ComingSoon } from "./features/child/stubs/ComingSoon";
+import { QuizPage } from "./features/child/QuizPage";
+import { PrizesPage } from "./features/child/PrizesPage";
+import { StudyTimerPage } from "./features/child/StudyTimerPage";
 import { PinGate } from "./features/parent/PinGate";
 import { ParentLayout } from "./features/parent/ParentLayout";
 import { ParentHome } from "./features/parent/ParentHome";
@@ -20,7 +22,6 @@ import { BattlePage } from "./features/battle/BattlePage";
 import { HeroShopPage } from "./features/heroes/HeroShopPage";
 import { HeroManager } from "./features/parent/HeroManager";
 import { AvatarIcon } from "./content/avatarRegistry";
-import { BookIcon, GiftIcon } from "./components/GameIcons";
 
 function SplashScreen() {
   return (
@@ -83,9 +84,10 @@ function App() {
         <Route path="/child/tasks" element={<TaskListReadonly />} />
         <Route path="/child/battle" element={<BattlePage />} />
         <Route path="/child/records" element={<RecordsPage />} />
-        <Route path="/child/quiz" element={<ComingSoon icon={<BookIcon />} tone="#7c6cf2" title="每日測驗" />} />
+        <Route path="/child/quiz" element={<QuizPage />} />
         <Route path="/child/heroes" element={<HeroShopPage />} />
-        <Route path="/child/prizes" element={<ComingSoon icon={<GiftIcon />} tone="#ffb72b" title="獎品兌換" />} />
+        <Route path="/child/prizes" element={<PrizesPage />} />
+        <Route path="/child/study" element={<StudyTimerPage />} />
 
         <Route path="/parent" element={<PinGate />}>
           <Route element={<ParentLayout />}>

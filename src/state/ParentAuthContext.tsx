@@ -10,6 +10,12 @@ interface ParentAuthContextValue {
   attemptsLeft: number;
   lockedUntil: number | null;
   tryUnlock: (pin: string) => boolean;
+  /**
+   * 只確認 PIN 對不對（一樣計入錯誤次數與鎖定），不會打開家長模式。
+   * 孩子端兌換獎品、兌現獎勵券這類「家長在旁邊按一下 PIN 確認」的場合都要用這個，
+   * 否則孩子兌換完點齒輪就直接進得了家長模式（家裡版 2026-07 修過的資安問題）。
+   */
+  verifyPin: (pin: string) => boolean;
   lock: () => void;
 }
 
@@ -21,15 +27,15 @@ export function ParentAuthProvider({ children }: { children: ReactNode }) {
   const [failCount, setFailCount] = useState(0);
   const [lockedUntil, setLockedUntil] = useState<number | null>(null);
 
-  const tryUnlock = useCallback(
-    (pin: string): boolean => {
+  const attempt = useCallback(
+    (pin: string, unlock: boolean): boolean => {
       if (lockedUntil && Date.now() < lockedUntil) return false;
       if (lockedUntil && Date.now() >= lockedUntil) {
         setLockedUntil(null);
         setFailCount(0);
       }
       if (settings?.parentPin && pin === settings.parentPin) {
-        setIsUnlocked(true);
+        if (unlock) setIsUnlocked(true);
         setFailCount(0);
         return true;
       }
@@ -43,6 +49,8 @@ export function ParentAuthProvider({ children }: { children: ReactNode }) {
     [settings, failCount, lockedUntil]
   );
 
+  const tryUnlock = useCallback((pin: string) => attempt(pin, true), [attempt]);
+  const verifyPin = useCallback((pin: string) => attempt(pin, false), [attempt]);
   const lock = useCallback(() => setIsUnlocked(false), []);
 
   const value = useMemo<ParentAuthContextValue>(
@@ -51,9 +59,10 @@ export function ParentAuthProvider({ children }: { children: ReactNode }) {
       attemptsLeft: Math.max(0, MAX_ATTEMPTS - failCount),
       lockedUntil,
       tryUnlock,
+      verifyPin,
       lock,
     }),
-    [isUnlocked, failCount, lockedUntil, tryUnlock, lock]
+    [isUnlocked, failCount, lockedUntil, tryUnlock, verifyPin, lock]
   );
 
   return <ParentAuthContext.Provider value={value}>{children}</ParentAuthContext.Provider>;
