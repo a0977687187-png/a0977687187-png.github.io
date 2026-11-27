@@ -1,7 +1,9 @@
-// 家長模式「招式預覽」：試播 6 種招式動畫模板與擊倒演出。不扣點、不寫入任何資料。
+// 家長模式「招式預覽」：試播招式動畫與擊倒演出。不扣點、不寫入任何資料。
+// 預設是 6 種動作模板；也可以選一位英雄，看他自己的招式（含家長自訂英雄）。
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useAppData } from "../../state/AppDataContext";
-import type { Skill } from "../../types";
+import { listHeroes, listSkills, skillsOfHero, sortHeroes } from "../../db/repository";
+import type { Hero, Skill } from "../../types";
 import type { BattleTheme } from "../../content/battleThemes";
 import { ANIMATION_LABELS, PREVIEW_SKILLS } from "../../content/skillPreviews";
 import { PlayIcon, SwordsIcon } from "../../components/GameIcons";
@@ -26,10 +28,36 @@ export function BattlePreview() {
   const [busy, setBusy] = useState(false);
   const [knockedOut, setKnockedOut] = useState(false);
   const [lastSkill, setLastSkill] = useState<Skill>(PREVIEW_SKILLS[0]);
+  const [heroes, setHeroes] = useState<Hero[]>([]);
+  const [allSkills, setAllSkills] = useState<Skill[]>([]);
+  const [heroId, setHeroId] = useState<string>(""); // "" = 6 種動作模板
 
   useEffect(() => {
     sfx.setEnabled(settings?.soundEnabled ?? true);
   }, [settings?.soundEnabled]);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const [h, s] = await Promise.all([listHeroes(), listSkills()]);
+      if (!alive) return;
+      setHeroes(sortHeroes(h));
+      setAllSkills(s);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const hero = heroes.find((h) => h.id === heroId) ?? null;
+  const skillList = hero ? skillsOfHero(hero, allSkills) : PREVIEW_SKILLS;
+
+  function pickHero(id: string) {
+    setHeroId(id);
+    const picked = heroes.find((h) => h.id === id);
+    setLastSkill((picked && skillsOfHero(picked, allSkills)[0]) || PREVIEW_SKILLS[0]);
+    reset();
+  }
 
   function reset() {
     stageRef.current?.reset();
@@ -75,13 +103,25 @@ export function BattlePreview() {
           </span>
           招式預覽
         </div>
-        <p className="p-card-desc">試播孩子打怪獸時看到的 6 種招式動畫。這裡不會扣點，也不會改變任何資料。</p>
+        <p className="p-card-desc">試播孩子打怪獸時看到的招式動畫。這裡不會扣點，也不會改變任何資料。</p>
+        <label className="field preview-hero-pick">
+          <span className="field-label">預覽哪位英雄</span>
+          <select value={heroId} onChange={(e) => pickHero(e.target.value)} disabled={busy}>
+            <option value="">6 種招式動作（阿光示範）</option>
+            {heroes.map((h) => (
+              <option key={h.id} value={h.id}>
+                {h.name}
+                {h.active === false ? "（已下架）" : ""}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
       <div className="preview-stage">
         <BattleStage
           ref={stageRef}
-          heroAvatar="hero-aguang"
+          heroAvatar={hero?.avatar ?? "hero-aguang"}
           monsterAvatar="monster-mud-lazy"
           monsterName="懶惰泥怪"
           hp={hp}
@@ -105,7 +145,7 @@ export function BattlePreview() {
       </div>
 
       <div className="skill-grid">
-        {PREVIEW_SKILLS.map((skill) => (
+        {skillList.map((skill) => (
           <button
             key={skill.id}
             className="skill-tile"

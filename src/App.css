@@ -259,3 +259,30 @@
   font-size: 14px;
   color: #7a5c00;
 }
+
+/* 設定精靈：任務範本列（勾選框和點數欄不要被 input { width: 100% } 撐開） */
+.wizard-template {
+  gap: 10px;
+  cursor: pointer;
+}
+
+.wizard-template input[type="checkbox"] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--sun-dark);
+}
+
+.wizard-template-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.wizard-template input[type="number"] {
+  flex: none;
+  width: 64px;
+}
+
+.wizard-template .text-muted {
+  flex: none;
+}

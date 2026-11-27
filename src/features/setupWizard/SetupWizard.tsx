@@ -113,7 +113,8 @@ export function SetupWizard() {
         childId,
         title: t.title,
         type: t.type,
-        points: t.points,
+        points: Math.min(20, Math.max(1, Math.round(t.points) || 1)), // 清空或亂打時不會存成 0 點
+
         reinforceMode: "連續",
         intermittentRate: 0.6,
         dailyLimit: 1,
@@ -131,8 +132,9 @@ export function SetupWizard() {
       name: design.name,
       avatar: design.avatar,
       designId: design.designId,
-      maxHp,
-      costPerAttack,
+      // 欄位清空時 Number("") 是 0：血量 0 的怪獸一上場就倒了，所以至少 1
+      maxHp: Math.max(1, Math.round(maxHp) || 1),
+      costPerAttack: Math.max(1, Math.round(costPerAttack) || 1),
       reward: reward.trim() || "神秘小獎勵",
       status: "挑戰中",
     });
@@ -251,19 +253,21 @@ export function SetupWizard() {
           <p className="text-muted">越難做到的行為，建議給越多點。之後仍可在家長模式調整。</p>
           <div className="stack">
             {templates.map((t, i) => (
-              <div key={t.title} className="row task-card" style={{ cursor: "default" }}>
+              // 全域的 input { width: 100% } 會把勾選框撐滿整列、把任務名稱擠成一字一行，所以這裡的輸入框都要 flex: none
+              <label key={t.title} className="row task-card wizard-template">
                 <input type="checkbox" checked={t.checked} onChange={() => toggleTemplate(i)} />
-                <span style={{ flex: 1 }}>{t.title}</span>
+                <span className="wizard-template-title">{t.title}</span>
                 <input
                   type="number"
+                  inputMode="numeric"
                   min={1}
                   max={20}
                   value={t.points}
+                  aria-label={`${t.title}的點數`}
                   onChange={(e) => updateTemplatePoints(i, Number(e.target.value))}
-                  style={{ width: 64 }}
                 />
                 <span className="text-muted">點</span>
-              </div>
+              </label>
             ))}
           </div>
           <button className="primary-btn" onClick={submitTasks}>

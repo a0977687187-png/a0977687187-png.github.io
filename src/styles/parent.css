@@ -1730,3 +1730,8 @@ input[aria-invalid="true"] {
   position: static;
   margin-left: 2px;
 }
+
+/* 招式預覽：選英雄的下拉選單 */
+.preview-hero-pick {
+  margin-top: 12px;
+}
