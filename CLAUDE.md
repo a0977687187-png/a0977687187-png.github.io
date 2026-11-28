@@ -42,6 +42,8 @@
 
 兩站共用網域，所以 manifest 用相對路徑、BrowserRouter 用 `basename={import.meta.env.BASE_URL}`、主站 service worker 用 `navigateFallbackDenylist` 排除 `/yuzu-local/`，三個都不能拿掉。
 
+上線後，每支裝置第一次打開時跑的還是快取裡的舊版（service worker 在背景換新），關掉再打開才是新版。所以新版的資料轉換和內建內容，都要考慮「舊版程式讀到新資料」的情況。
+
 ## 程式結構
 
 - `src/db/`
@@ -90,7 +92,7 @@
 - 圖示、角色、插畫都是原創 SVG，不要用現有遊戲或卡通的角色。
 - 開場畫面和關於頁要顯示「製作人 張家祥」。
 - 新畫面沿用現有元件 class 和 `src/index.css` 的顏色變數，照 `docs/UI設計參數.md` 做；陽光黃是唯一的主要行動色。
-- 新增資料表：在 `schema.ts` 的 `STORE_NAMES` 加上名字，並把 `IDB_VERSION` 加 1（家裡版用過 1、2，合併版是 3）。欄位變動：提高 `CURRENT_SCHEMA_VERSION`，在 `migrations.ts` 補遷移；遷移只能用 `MigrationApi`（本機和雲端都要能跑），而且重跑也不會出錯。內建英雄、招式、題目有改動，要提高 `seed.ts` 的 `CORE_PACK_VERSION`。
+- 新增資料表：在 `schema.ts` 的 `STORE_NAMES` 加上名字，並把 `IDB_VERSION` 加 1（家裡版用過 1、2，合併版是 3）。欄位變動：提高 `CURRENT_SCHEMA_VERSION`，在 `migrations.ts` 補遷移；遷移只能用 `MigrationApi`（本機和雲端都要能跑），而且重跑也不會出錯。內建英雄、招式、題目有改動，要提高 `seed.ts` 的 `CORE_PACK_VERSION`；這個版本號寫在 `contentPacks/core` 的 `contentVersion`，舊的 `version` 欄位不要改（家裡版舊程式看到它不是 1.6.0，就會把舊英雄補回來）。
 - 點數變動都要寫一筆 pointLedger，並和 `pointsCache` 的更新放在同一個 `transact()` 裡（參考 `repository.ts` 的 `buyHero`）。`transact` 裡面只能 await `tx.get`、`tx.getAll`：本機版是真正的 IndexedDB 交易，await 別的東西交易會自己結束；雲端版是先讀、最後一次寫入。
 - Firestore 不收 undefined，`firestoreBackend.ts` 寫入前會自動拿掉，不用另外處理。
 - 孩子端需要家長在旁邊確認的動作（兌換獎品、兌換獎勵券）用 `verifyPin`，不要用 `tryUnlock`，後者會順便打開家長模式。

@@ -158,7 +158,10 @@ export interface QuizAttempt {
 export interface ContentPack {
   packId: string;
   name: string;
+  /** 舊欄位：家裡版（7 月同步版）只看這個，合併版不再改它，見 seed.ts */
   version: string;
+  /** 合併版的內容版本 */
+  contentVersion?: string;
   installedAt: string;
   active: boolean;
 }

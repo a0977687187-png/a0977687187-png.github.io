@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAppData } from "../../state/AppDataContext";
 import { updateSettings, STUDY_DEFAULTS } from "../../db/repository";
 import { exportAllData, importAllData, isSyncMode, resetAllData } from "../../db/database";
+import { ensureCoreContentSeeded } from "../../content/seed";
 import { CURRENT_SCHEMA_VERSION } from "../../db/schema";
 import { getStoredHouseholdCode, clearStoredHouseholdCode } from "../../db/syncSession";
 import {
@@ -117,6 +118,8 @@ export function SettingsPage() {
       const parsed = JSON.parse(text);
       if (!parsed.data) throw new Error("格式錯誤：缺少 data 欄位");
       await importAllData(parsed.data);
+      // 舊版備份轉換完，內建的英雄、招式也要補齊，不用等下次打開
+      await ensureCoreContentSeeded();
       await Promise.all([refreshSettings(), refreshChildren()]);
       setImportMsg("匯入成功！");
     } catch (err) {

@@ -6,6 +6,10 @@ import type { ContentPack, Hero, Question, Skill } from "../types";
 const CORE_PACK_ID = "core";
 // 1.0.0：M1 初版（只有阿光）；1.1.0：公司版 M4 補齊 6 位英雄與 12 招；家裡版用到 1.6.0（題庫）。
 // 2.0.0：合併版——11 位英雄、22 招、1500 題題庫。內建內容有改動就提高版本號。
+//
+// 版本號記在 contentVersion，不寫進舊的 version 欄位：家裡版的舊程式一打開，只要 version 不是
+// 「1.6.0」，就會把它認得的舊英雄、舊招式補回資料庫。合併版上線後，每支手機第一次打開時跑的
+// 還是快取裡的舊程式，version 維持原值，舊程式才不會把轉換好的資料弄亂。
 const CORE_PACK_VERSION = "2.0.0";
 
 /** 內建招式「長什麼樣子」的欄位：家長不能改，內容包升級時以內建為準 */
@@ -29,7 +33,7 @@ function sameSkillLook(a: Skill, b: Skill): boolean {
  */
 export async function ensureCoreContentSeeded(): Promise<void> {
   const existingPack = await getById<ContentPack>("contentPacks", CORE_PACK_ID);
-  if (existingPack?.version === CORE_PACK_VERSION) return;
+  if (existingPack?.contentVersion === CORE_PACK_VERSION) return;
 
   const [skills, heroes, questions] = await Promise.all([
     getAll<Skill>("skills"),
@@ -87,7 +91,8 @@ export async function ensureCoreContentSeeded(): Promise<void> {
   const pack: ContentPack = {
     packId: CORE_PACK_ID,
     name: "初版內建內容",
-    version: CORE_PACK_VERSION,
+    version: existingPack?.version ?? CORE_PACK_VERSION,
+    contentVersion: CORE_PACK_VERSION,
     installedAt: existingPack?.installedAt ?? new Date().toISOString(),
     active: existingPack?.active ?? true,
   };
