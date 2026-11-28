@@ -16,6 +16,13 @@ import { HeroPanda } from "./heroes/HeroPanda";
 import { HeroAlice } from "./heroes/HeroAlice";
 import { HeroChiu } from "./heroes/HeroChiu";
 import { HeroKyle } from "./heroes/HeroKyle";
+import { MonsterGermTrouble } from "./monsters/MonsterGermTrouble";
+import { MonsterRoarRex } from "./monsters/MonsterRoarRex";
+import { MonsterPickyFairy } from "./monsters/MonsterPickyFairy";
+import { Monster3cOctopus } from "./monsters/Monster3cOctopus";
+import { MonsterMessyKing } from "./monsters/MonsterMessyKing";
+import { MonsterTalkbackParrot } from "./monsters/MonsterTalkbackParrot";
+import { MonsterNightBat } from "./monsters/MonsterNightBat";
 
 export type { AvatarMood } from "./avatarKit";
 
@@ -377,6 +384,14 @@ export const avatarRegistry: Record<string, (props: AvatarProps) => JSX.Element>
   "hero-chiu": HeroChiu,
   "hero-kyle": HeroKyle,
   "monster-mud-lazy": MonsterMudLazy,
+  // 2026-11 合併時補畫的 7 隻（原本是共用的紫色佔位造型）
+  "monster-germ-trouble": MonsterGermTrouble,
+  "monster-roar-rex": MonsterRoarRex,
+  "monster-picky-fairy": MonsterPickyFairy,
+  "monster-3c-octopus": Monster3cOctopus,
+  "monster-messy-king": MonsterMessyKing,
+  "monster-talkback-parrot": MonsterTalkbackParrot,
+  "monster-night-bat": MonsterNightBat,
   "hero-placeholder": GenericHeroPlaceholder,
   "monster-placeholder": GenericMonsterPlaceholder,
   "mascot-yuzu": MascotYuzu,
