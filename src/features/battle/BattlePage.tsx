@@ -142,16 +142,28 @@ export function BattlePage() {
 
     setBusy(true);
     setError(null);
+    // 每次攻擊固定扣 1 滴血，畫面先照這個結果播動畫。同步模式存到雲端要一點時間，
+    // 兩件事同時進行，孩子按下去馬上就有反應；萬一沒存成功，再把畫面還原。
+    const predictedHp = Math.max(0, monster.currentHp - 1);
+    const predictedKo = predictedHp === 0;
+    const saving = attackMonster(childId, monster.id).then(
+      (result) => ({ ok: true as const, result }),
+      (err: unknown) => ({ ok: false as const, err }),
+    );
+    void saving.then(() => refreshChildren());
+    setSpend({ key: Date.now(), amount: cost });
     try {
-      const result = await attackMonster(childId, monster.id);
-      setSpend({ key: Date.now(), amount: cost });
-      void refreshChildren();
       await stageRef.current?.attack({
         skill: loadout.skill,
-        damage: result.damage,
-        finalBlow: result.defeated,
-        onImpact: () => setHp(result.monster.currentHp),
+        damage: monster.currentHp - predictedHp,
+        finalBlow: predictedKo,
+        onImpact: () => setHp(predictedHp),
       });
+      const outcome = await saving;
+      if (!outcome.ok) throw outcome.err;
+      const { result } = outcome;
+      // 另一台裝置剛好也動過這隻怪獸時，以真正存進去的結果為準
+      if (predictedKo && !result.defeated) stageRef.current?.reset();
       setHp(result.monster.currentHp);
       if (result.defeated) {
         sfx.fanfare();
@@ -160,8 +172,9 @@ export function BattlePage() {
       }
       setMonster(result.monster);
     } catch (err) {
+      stageRef.current?.reset();
+      setHp(monster.currentHp);
       setError(err instanceof Error ? err.message : "攻擊失敗，請再試一次");
-      void refreshChildren();
     } finally {
       setBusy(false);
     }

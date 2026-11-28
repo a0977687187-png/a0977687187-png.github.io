@@ -1,49 +1,101 @@
 # 柚子集點大冒險
 
-給孩子用的集點 PWA：家長設任務、給點扣點，孩子用點數打怪獸、買英雄、換獎品。所有資料存在瀏覽器的 IndexedDB，沒有伺服器。
+給孩子用的集點 PWA：家長設任務、給點扣點，孩子用點數打怪獸、買英雄、做每日測驗、換獎品。資料有兩種存法：
 
-技術：Vite 8、React 19、TypeScript 6、react-router-dom 7、idb 8、vite-plugin-pwa。
+- 同步版：存在 Firebase Firestore，全家的手機輸入同一組 6 碼家庭代碼，就共用同一份資料。
+- 本機版：存在瀏覽器的 IndexedDB，不連任何伺服器。
+
+技術：Vite 8、React 19、TypeScript 6、react-router-dom 7、idb 8、vite-plugin-pwa、firebase 12。firebase 固定在 12 版，升到 13 版曾裝出兩份核心，出現「Service firestore is not available」。
+
+## 網址與程式碼
+
+- 正式站（同步版，家祥一家從 2026 年 7 月開始實際在用，Firestore 裡有真實資料）：https://a0977687187-png.github.io/ ，來自 repo `a0977687187-png/a0977687187-png.github.io` 的 `gh-pages` 分支。原始碼在同一個 repo 的 `main`。
+- 朋友版（本機版）：https://a0977687187-png.github.io/yuzu-local/ ，來自另一個 repo `yuzu-local`。目前還是 2026 年 7 月的版本，家祥沒說要更新就不動。
+- 以 GitHub 為準：家裡和公司兩台電腦開工前都先 `git pull`，做完推回 `main`。2026-11-25 曾經因為兩邊各改一份而分岔，花了一整輪合併。
 
 ## 先讀這些
 
 - `柚子集點大冒險_開發說明書.md`：原始需求和里程碑。
-- `docs/規劃書.md`：新功能規劃（心情、心事、許願池、健康），以及「開發現況」一節（進度表、待修與待測、回家接手步驟、M5–M11 開發順序）。
-- `docs/UI設計參數.md`：顏色、字體、元件、版面、打擊感的數值；`docs/images/` 有實際畫面截圖（測試資料）和色票圖。
-- `docs/` 是 2026-11-25 的快照。線上原稿之後可能更新，以線上為準（要登入同一個 claude.ai 帳號，可以用 Docs 工具讀寫）：
-  - 規劃書：https://claude.ai/artifact/WcNCPdRPaoBwexteWyWnsJ
-  - UI 設計參數：https://claude.ai/artifact/LKrQafqLvZYmv4Wztzqqnf
+- `docs/規劃書.md`：新功能規劃（心情、許願池、心事、健康），已依合併時的決定更新；「開發現況」「開發順序」兩節是最新進度。
+- `docs/UI設計參數.md`：顏色、字體、元件、版面、打擊感的數值；`docs/images/` 有畫面截圖和色票圖。
+- 兩份文件的線上原稿還停在 2026-11-25（要登入同一個 claude.ai 帳號）：規劃書 https://claude.ai/artifact/WcNCPdRPaoBwexteWyWnsJ 、UI 設計參數 https://claude.ai/artifact/LKrQafqLvZYmv4Wztzqqnf 。規劃書和本機版不同時，以本機的 `docs/規劃書.md` 為準。
 
 ## 指令
 
 - `npm install`：第一次先裝套件（Node 24）。
-- `npm run dev`：開發伺服器 http://localhost:5173（`.claude/launch.json` 的 `dev`）。
+- `npm run dev`：開發伺服器（`.claude/launch.json` 的 `dev`）。
 - `npm run build`：`tsc -b` 型別檢查加打包，改完一定要跑。
-- `npm run lint`：oxlint。
+- `npm run lint`：oxlint。目前只剩幾個「Fast refresh」提醒，不影響使用。
 - 沒有自動化測試。驗證方式是 build 通過，再用瀏覽器在 375px 和 320px 寬實際操作，不能出現橫向捲動。
+- 同步版要有 `.env.local`（Firebase 設定，被 `*.local` 排除在 git 外，換電腦要另外複製）。沒有 `.env.local` 建出來的就是本機版。
+
+## 部署
+
+正式站：
+
+1. 在 `main` 上、有 `.env.local` 的狀態下 `npm run build`。
+2. `cp dist/index.html dist/404.html`（讓深層連結重新整理也打得開）。
+3. 在 `dist` 裡開一個臨時 git repo，commit 後 force push 到 `a0977687187-png.github.io` 的 `gh-pages` 分支。
+4. 網站沒有自動更新時，執行 `gh api repos/a0977687187-png/a0977687187-png.github.io/pages/builds -X POST`。
+
+朋友版：先把 `.env.local` 移開，用 PowerShell 執行 vite build 並加上 `--base=/yuzu-local/ --outDir dist-local`（Git Bash 會把 `/yuzu-local/` 誤轉成 Windows 路徑），一樣推到 `yuzu-local` repo 的 `gh-pages`。
+
+兩站共用網域，所以 manifest 用相對路徑、BrowserRouter 用 `basename={import.meta.env.BASE_URL}`、主站 service worker 用 `navigateFallbackDenylist` 排除 `/yuzu-local/`，三個都不能拿掉。
 
 ## 程式結構
 
-- `src/db/`：`database.ts`（開資料庫、備份匯出入）、`migrations.ts`（`settings.schemaVersion` 遷移，目前是 2）、`repository.ts`（所有讀寫）、`schema.ts`。
-- `src/content/`：內建內容。`seed.ts` 以 packId＋version 增量合併 core 內容包（目前 1.1.0：6 位英雄、12 招）；`heroesSeed.ts`、`monsterDesigns.ts`（8 種怪獸造型和戰鬥場景）、`heroes/`（英雄 SVG）。
-- `src/features/`：`child/`（首頁、任務、我的紀錄）、`battle/`（戰鬥頁；`battleFx.ts` 打擊感、`sfx.ts` 音效）、`heroes/`（英雄商店）、`parent/`（家長模式 9 個分頁）、`setupWizard/`。
-- `src/state/AppDataContext.tsx`：孩子、設定等全域狀態；啟動時合併內建內容包。
+- `src/db/`
+  - `database.ts`：總開關。建置時有 Firebase 設定（`SYNC_BUILD_ENABLED`），而且這台裝置存了家庭代碼，就走 `firestoreBackend.ts`（路徑 `households/{家庭代碼}/{資料表}/{id}`），否則走 `localBackend.ts`（IndexedDB）。repository 和畫面不用管是哪一種。
+  - `schema.ts`：資料表清單、`IDB_VERSION`（3）、`CURRENT_SCHEMA_VERSION`（3）。心情、心事、關心提醒、願望、健康五個新資料表已經建好。
+  - `migrations.ts`：兩種存法共用的資料遷移，啟動時和匯入備份後都會跑。第 3 版把家裡版的資料轉成合併版（英雄和招式換代號、獎勵券補上 `redeemed`、怪獸補上 `designId`）。
+  - `repository.ts`：所有讀寫。`txTypes.ts`：交易介面。
+  - `syncSession.ts`、`firebaseConfig.ts`：家庭代碼（localStorage `yuzu-household-code`）與匿名登入。
+- `src/content/`：`seed.ts`（內建內容包 2.0.0：11 位英雄、22 招、1500 題；更新內容包時保留家長調過的價格、上下架和解鎖價）、`heroesSeed.ts`（含家裡版舊代號對應表）、`questionsSeed.ts`、`monsterDesigns.ts`、`heroes/`（英雄 SVG，`heroKit.tsx` 是共用的身體和姿勢）、`monsters/`（怪獸 SVG，`MonsterFace.tsx` 是共用的受傷、哭、擊倒表情）、`avatarRegistry.tsx`（角色代號對應畫法）。
+- `src/features/`：`child/`（首頁、任務、我的紀錄、每日測驗、獎品、讀書時間）、`battle/`（戰鬥頁；`battleFx.ts` 打擊感、`sfx.ts` 音效）、`heroes/`（英雄商店）、`parent/`（家長模式，見下）、`setupWizard/`、`sync/SyncGate.tsx`（同步版第一次開啟時建立或加入家庭）。
+- 家長模式是 3×3 分組：快速給點、兌獎、任務管理、冒險、孩子管理、統計報表、設定；「兌獎」「冒險」底下再分小頁（`ParentSection.tsx`）。「關心」「健康」兩格等功能做好才加。
+- `src/state/`：`AppDataContext.tsx`（孩子、設定等全域狀態；啟動時跑遷移、合併內建內容包）、`ParentAuthContext.tsx`（家長 PIN）。
 - `src/styles/`：`game.css`（孩子端）、`parent.css`（家長端）、`battle.css`、`heroes.css`。顏色變數在 `src/index.css`，共用按鈕等在 `src/App.css`。
-- `src/components/`：`GameIcons.tsx`（自繪圖示）、`MonsterArt`、`CouponTicket`、`BigButton` 等共用元件。
+- `src/components/`：`GameIcons.tsx`（自繪圖示）、`KidConfirm.tsx`（孩子端確認按鈕和點數算式）、`MonsterArt`、`HeroArt`、`CouponTicket` 等共用元件。
+- PWA：`vite.config.ts`、`public/manifest.webmanifest`、`index.html`。圖示原稿在 `icon-src/`，重產圖示用 `npm install --no-save sharp && node icon-src/make-icons.mjs`。
 
-## 進度（2026-11-25）
+## 進度（2026-11-28）
 
-- 完成：M1 資料層與家長模式、M2 孩子模式、打怪獸遊戲風介面、M3 戰鬥系統（含怪獸管理、獎勵券、我的紀錄）、M4 英雄商店與招式。
-- 還沒做：每日測驗、獎品兌換（孩子端是施工中頁 `src/features/child/stubs/ComingSoon.tsx`），以及規劃書的新功能。建議順序見 `docs/規劃書.md` 的「開發順序」，還沒定案，開工前先問使用者。
-- 完整的待修與待測清單在 `docs/規劃書.md`「開發現況」。其中確定是 bug 的：
-  - `src/features/parent/SettingsPage.tsx` 改 PIN 的輸入用 `replace(/D/g, "")`，應該是 `/\D/g`。
-  - `importAllData` 匯入後沒有跑遷移，匯入舊版備份會缺新欄位。
+- 家裡版（同步、測驗、獎品、讀書時間、統計、PWA）和公司版（遊戲風介面、英雄與招式、獎勵券管理）已經合併在 `merge-company` 分支，還沒上線。家裡版的 5 位英雄和 7 隻怪獸都用新畫風重畫了。
+- 上線前要先請家祥在現在的正式站「設定 → 匯出 JSON 備份」，萬一轉換出問題可以還原。上線後家裡的手機重新打開，就會自動轉換舊資料；要核對點數、買過的英雄、怪獸、獎勵券都還在。
+- 接下來照順序做，每做完一段就上線：每日心情 → 許願池 → 我的心事 → 健康追蹤。心事的關鍵字、危險圖卡、處理步驟和專線，以及健康的細節，做到時先出草稿給家祥看。
+
+## 2026-11-25 合併時定案的 15 項
+
+1. 以公司版為底，把家裡版的功能搬進來。
+2. 家裡現有的資料全部保留，靠資料遷移自動轉換。
+3. 家裡版多的 5 位英雄（小夜、胖達、愛麗絲、阿秋、凱爾）用新畫風重畫，各補第 2 招。
+4. 獎勵券兌換後留著紀錄、蓋「已兌現」章，已兌換區預設收起來；孩子按兌換加家長 PIN，家長端也能直接標記。
+5. 新資料全部同步；私密心事先用圖案密碼加密才上傳。
+6. 順序：合併先上線 → 心情 → 許願池 → 心事 → 健康，每段做完就上線。
+7. 家長模式 3×3：快速給點、關心（關心提醒、心情週曆、心事信箱）、兌獎（獎勵券、獎品、許願池）／任務管理、冒險（怪獸、英雄、招式預覽、題庫）、健康（睡眠、成長、生病用藥）／孩子管理、統計報表、設定（關於收在設定最下面）。
+8. 讀書時間是孩子首頁冒險選單下面的一張長卡片。
+9. 自訂英雄的招式名選填，留空就叫「神秘必殺技！」。
+10. 7 隻怪獸用新畫風重畫，各有待機、受傷、哭、擊倒四種表情。
+11. 心情卡跳過後縮成一行小提示，打過卡當天才收起來。
+12. 心情小花園一天一朵花，當天可以改心情。
+13. 許願可以用圖卡、畫畫、打字；家長可以改願望種類。
+14. 願望變成怪獸獎勵時，由家長選放在哪隻怪獸，或新增一隻。
+15. 以後以 GitHub 為準，兩台電腦都先拉最新、做完推回去。
+
+另外自己定的：共同英雄的價格沿用家裡版（孩子看慣的）、App 圖示用公司版的柚子吉祥物。
 
 ## 做事規則
 
-- 用繁體中文和使用者溝通。
+- 用繁體中文和家祥溝通，做事過程中的說明也一樣。他不寫程式，有多種做法時先問、一次問一題。
 - 圖示、角色、插畫都是原創 SVG，不要用現有遊戲或卡通的角色。
 - 開場畫面和關於頁要顯示「製作人 張家祥」。
 - 新畫面沿用現有元件 class 和 `src/index.css` 的顏色變數，照 `docs/UI設計參數.md` 做；陽光黃是唯一的主要行動色。
-- 新增資料表（object store）要把 `database.ts` 的 IndexedDB 版本從 1 升到 2（註解寫固定為 1，要一起改）；欄位變動則提高 `CURRENT_SCHEMA_VERSION`，在 `migrations.ts` 補遷移。內建英雄、招式改動要提高 `seed.ts` 的 `CORE_PACK_VERSION`。
-- 點數變動都要寫一筆 pointLedger，並和 `pointsCache` 的更新放在同一個交易裡（參考 `repository.ts` 的 `buyHero`）。
-- 同一個 CSS 檔連續快速改兩次時，Vite 可能還在送舊版，再存一次就會更新。
+- 新增資料表：在 `schema.ts` 的 `STORE_NAMES` 加上名字，並把 `IDB_VERSION` 加 1（家裡版用過 1、2，合併版是 3）。欄位變動：提高 `CURRENT_SCHEMA_VERSION`，在 `migrations.ts` 補遷移；遷移只能用 `MigrationApi`（本機和雲端都要能跑），而且重跑也不會出錯。內建英雄、招式、題目有改動，要提高 `seed.ts` 的 `CORE_PACK_VERSION`。
+- 點數變動都要寫一筆 pointLedger，並和 `pointsCache` 的更新放在同一個 `transact()` 裡（參考 `repository.ts` 的 `buyHero`）。`transact` 裡面只能 await `tx.get`、`tx.getAll`：本機版是真正的 IndexedDB 交易，await 別的東西交易會自己結束；雲端版是先讀、最後一次寫入。
+- Firestore 不收 undefined，`firestoreBackend.ts` 寫入前會自動拿掉，不用另外處理。
+- 孩子端需要家長在旁邊確認的動作（兌換獎品、兌換獎勵券）用 `verifyPin`，不要用 `tryUnlock`，後者會順便打開家長模式。
+- 戰鬥動畫和存檔要同時進行（`BattlePage.tsx`），不要等雲端存完才播，不然同步版按下攻擊會卡一下。
+- 加檔案進 git 時寫明路徑，不要用 `git add -A`。`.env.local`、`gemini-code-*.txt` 和其他私人檔案絕不能進 git（已列在 `.gitignore` 和 `.git/info/exclude`）。
+- 家庭代碼等同密碼，不要寫進程式、文件或 commit。
+- 清測試資料只用 id 比對，不要用名稱模糊比對。
+- 同一個檔案連續快速改兩次時，Vite 可能還在送舊版，再存一次就會更新。

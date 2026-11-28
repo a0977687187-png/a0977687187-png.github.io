@@ -296,6 +296,32 @@
   color: rgba(255, 255, 255, 0.7);
 }
 
+/* 很窄的手機（320 寬）：點數膠囊縮小一點，孩子名字至少看得到 4 個字 */
+@media (max-width: 350px) {
+  .player-card {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .player-name {
+    font-size: 18px;
+  }
+
+  .player-points {
+    gap: 4px;
+    padding: 4px 10px 4px 4px;
+  }
+
+  .player-points .coin {
+    width: 26px;
+    height: 26px;
+  }
+
+  .player-points .num {
+    font-size: 20px;
+  }
+}
+
 /* ---------- 小膠囊按鈕（選孩子、兌獎日、戰鬥場景） ---------- */
 .chip-row {
   display: flex;
@@ -514,8 +540,19 @@
 
 .avatar-choice {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  /* minmax(0, …)：格子可以比 emoji 本身窄，320 寬時才不會擠出對話框 */
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
+}
+
+@media (max-width: 350px) {
+  .avatar-choice {
+    gap: 6px;
+  }
+
+  .avatar-choice button {
+    font-size: 22px;
+  }
 }
 
 .avatar-choice button {
