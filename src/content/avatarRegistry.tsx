@@ -11,6 +11,11 @@ import { HeroStarMage } from "./heroes/HeroStarMage";
 import { HeroRoboWanda } from "./heroes/HeroRoboWanda";
 import { HeroDinoPenpen } from "./heroes/HeroDinoPenpen";
 import { HeroCatMeowxia } from "./heroes/HeroCatMeowxia";
+import { HeroYoru } from "./heroes/HeroYoru";
+import { HeroPanda } from "./heroes/HeroPanda";
+import { HeroAlice } from "./heroes/HeroAlice";
+import { HeroChiu } from "./heroes/HeroChiu";
+import { HeroKyle } from "./heroes/HeroKyle";
 
 export type { AvatarMood } from "./avatarKit";
 
@@ -365,6 +370,12 @@ export const avatarRegistry: Record<string, (props: AvatarProps) => JSX.Element>
   "hero-robo-wanda": HeroRoboWanda,
   "hero-dino-penpen": HeroDinoPenpen,
   "hero-cat-meowxia": HeroCatMeowxia,
+  // 2026-11 合併時加入的家裡版英雄（新畫風重畫）
+  "hero-yoru": HeroYoru,
+  "hero-panda": HeroPanda,
+  "hero-alice": HeroAlice,
+  "hero-chiu": HeroChiu,
+  "hero-kyle": HeroKyle,
   "monster-mud-lazy": MonsterMudLazy,
   "hero-placeholder": GenericHeroPlaceholder,
   "monster-placeholder": GenericMonsterPlaceholder,
