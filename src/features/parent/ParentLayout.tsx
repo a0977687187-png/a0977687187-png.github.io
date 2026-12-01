@@ -8,6 +8,7 @@ import {
   CoinIcon,
   DoorIcon,
   GiftIcon,
+  HeartIcon,
   KidIcon,
   LockIcon,
   ScrollIcon,
@@ -15,13 +16,16 @@ import {
   SwordsIcon,
 } from "../../components/GameIcons";
 import type { ParentBadges, ParentOutletContext } from "./parentOutlet";
+import { loadAllMoodEntries } from "../mood/moodData";
+import { findLowMoodAlerts, isAlertAcknowledged } from "../mood/moodAlerts";
 
-type BadgeKey = "coupons" | "monsters";
+type BadgeKey = "coupons" | "monsters" | "care";
 
 // 3×3 分頁（2026-11-25 定案）：第一排常用、第二排管理、第三排孩子／統計／設定。
 // 「關心」（第一排中間）和「健康」（第二排右邊）做好才加進來；相關的功能收在分組裡，點進去再分小頁。
 const NAV_ITEMS: Array<{ to: string; label: string; icon: ReactNode; end?: boolean; badge?: BadgeKey }> = [
   { to: "/parent", label: "快速給點", icon: <CoinIcon />, end: true },
+  { to: "/parent/care", label: "關心", icon: <HeartIcon />, badge: "care" },
   { to: "/parent/rewards", label: "兌獎", icon: <GiftIcon />, badge: "coupons" },
   { to: "/parent/tasks", label: "任務管理", icon: <ScrollIcon /> },
   { to: "/parent/adventure", label: "冒險", icon: <SwordsIcon />, badge: "monsters" },
@@ -34,22 +38,26 @@ type Badges = ParentBadges;
 
 export function ParentLayout() {
   const { lock } = useParentAuth();
-  const { selectedChildId } = useAppData();
+  const { selectedChildId, children } = useAppData();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const [badges, setBadges] = useState<Badges>({ coupons: 0, noMonster: false });
+  const [badges, setBadges] = useState<Badges>({ coupons: 0, noMonster: false, care: 0 });
 
   const refreshBadges = useCallback(async () => {
+    // 連續低落提醒跟目前選哪個孩子無關；心情資料 1 分鐘內讀過就不重讀
+    const moodEntries = await loadAllMoodEntries(60_000).catch(() => []);
+    const care = findLowMoodAlerts(children, moodEntries).filter((a) => !isAlertAcknowledged(a)).length;
     if (!selectedChildId) {
-      setBadges({ coupons: 0, noMonster: false });
+      setBadges({ coupons: 0, noMonster: false, care });
       return;
     }
     const [coupons, monsters] = await Promise.all([listRewardCoupons(selectedChildId), listMonsters(selectedChildId)]);
     setBadges({
       coupons: coupons.filter((c) => !c.redeemed).length,
       noMonster: !monsters.some((m) => m.status === "挑戰中"),
+      care,
     });
-  }, [selectedChildId]);
+  }, [selectedChildId, children]);
 
   // 換孩子或換分頁時重新計算；分頁內的變動由各頁呼叫 refreshBadges
   useEffect(() => {
@@ -72,6 +80,9 @@ export function ParentLayout() {
     }
     if (key === "monsters" && badges.noMonster) {
       return { text: "!", label: "場上沒有怪獸" };
+    }
+    if (key === "care" && badges.care > 0) {
+      return { text: String(badges.care), label: `${badges.care} 個孩子可能需要多陪陪` };
     }
     return null;
   }

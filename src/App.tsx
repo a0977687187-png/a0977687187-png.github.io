@@ -24,6 +24,7 @@ import { HeroManager } from "./features/parent/HeroManager";
 import { QuizManager } from "./features/parent/QuizManager";
 import { PrizeManager } from "./features/parent/PrizeManager";
 import { StatsPage } from "./features/parent/StatsPage";
+import { CareAlertsPage, MoodCalendarPage } from "./features/parent/CarePage";
 import { ParentSection, type SectionTab } from "./features/parent/ParentSection";
 import { AvatarIcon } from "./content/avatarRegistry";
 
@@ -31,6 +32,11 @@ import { AvatarIcon } from "./content/avatarRegistry";
 const REWARD_TABS: SectionTab[] = [
   { to: "coupons", label: "獎勵券", badge: "coupons" },
   { to: "prizes", label: "獎品" },
+];
+
+const CARE_TABS: SectionTab[] = [
+  { to: "moods", label: "心情週曆" },
+  { to: "alerts", label: "關心提醒", badge: "care" },
 ];
 
 const ADVENTURE_TABS: SectionTab[] = [
@@ -109,6 +115,11 @@ function App() {
         <Route path="/parent" element={<PinGate />}>
           <Route element={<ParentLayout />}>
             <Route index element={<ParentHome />} />
+            <Route path="care" element={<ParentSection label="關心" tabs={CARE_TABS} />}>
+              <Route index element={<Navigate to="moods" replace />} />
+              <Route path="moods" element={<MoodCalendarPage />} />
+              <Route path="alerts" element={<CareAlertsPage />} />
+            </Route>
             <Route path="tasks" element={<TaskManager />} />
             <Route path="rewards" element={<ParentSection label="兌獎" tabs={REWARD_TABS} />}>
               <Route index element={<Navigate to="coupons" replace />} />

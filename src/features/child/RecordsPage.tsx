@@ -26,13 +26,16 @@ import {
   TicketIcon,
 } from "../../components/GameIcons";
 import { dayKey, formatDate, formatDayLabel, formatTime } from "../../utils/dates";
+import { MoodGarden } from "../mood/MoodGarden";
+import { MoodFlower } from "../mood/MoodFlower";
 
-type RecordTab = "coupons" | "gallery" | "points";
+type RecordTab = "coupons" | "gallery" | "points" | "garden";
 
 const TABS: Array<{ id: RecordTab; label: string; icon: ReactNode }> = [
   { id: "coupons", label: "獎勵券", icon: <TicketIcon /> },
   { id: "gallery", label: "怪獸圖鑑", icon: <MonsterIcon /> },
   { id: "points", label: "點數紀錄", icon: <CoinIcon /> },
+  { id: "garden", label: "心情花園", icon: <MoodFlower mood="開心" /> },
 ];
 
 const LEDGER_ICONS: Record<LedgerRefType, ReactNode> = {
@@ -51,11 +54,11 @@ const LEDGER_LIMIT = 80;
 const DAY = 86_400_000;
 
 function isTab(value: string | null): value is RecordTab {
-  return value === "coupons" || value === "gallery" || value === "points";
+  return value === "coupons" || value === "gallery" || value === "points" || value === "garden";
 }
 
 export function RecordsPage() {
-  const { selectedChild } = useAppData();
+  const { selectedChild, settings } = useAppData();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const tabParam = params.get("tab");
@@ -128,6 +131,8 @@ export function RecordsPage() {
         <div id="record-panel" role="tabpanel" aria-labelledby={`record-tab-${tab}`} className="record-panel">
           {!selectedChild ? (
             <p className="empty-note">還沒有孩子的資料，請爸爸媽媽先完成設定。</p>
+          ) : tab === "garden" ? (
+            <MoodGarden key={selectedChild.id} child={selectedChild} soundEnabled={settings?.soundEnabled ?? true} />
           ) : !loaded ? (
             <div className="splash-loading" aria-label="載入中">
               <span />

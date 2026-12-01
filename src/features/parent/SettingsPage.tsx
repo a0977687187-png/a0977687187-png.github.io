@@ -242,11 +242,11 @@ export function SettingsPage() {
             className="switch"
             role="switch"
             aria-checked={settings.soundEnabled}
-            aria-label="戰鬥音效"
+            aria-label="音效"
             onClick={toggleSound}
           />
         </div>
-        <p className="p-card-desc">打怪獸的攻擊、命中與勝利音效。</p>
+        <p className="p-card-desc">打怪獸、測驗、兌獎的音效，還有心情卡的唸讀（孩子選了花，手機會唸出心情和那句話）。</p>
       </div>
 
       <div className="card stack">

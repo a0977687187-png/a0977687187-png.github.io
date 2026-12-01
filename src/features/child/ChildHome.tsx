@@ -1,8 +1,21 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppData } from "../../state/AppDataContext";
-import { getStudyStatus, listMonsters, listLedger, listRewardCoupons, type StudyStatus } from "../../db/repository";
-import type { Monster } from "../../types";
+import {
+  getStudyStatus,
+  getTodayMood,
+  listMonsters,
+  listLedger,
+  listMoodEntries,
+  listRewardCoupons,
+  type StudyStatus,
+} from "../../db/repository";
+import type { Monster, MoodEntry } from "../../types";
+import { localDateKey } from "../../utils/dates";
+import { MoodCheckinCard } from "../mood/MoodCheckinCard";
+import { MoodChangeDialog } from "../mood/MoodChangeDialog";
+import { MoodFlower } from "../mood/MoodFlower";
+import { introSeen } from "../mood/moodPrefs";
 import { ChildAvatar } from "../../components/ChildAvatar";
 import { PointsDisplay } from "../../components/PointsDisplay";
 import { BigButton } from "../../components/BigButton";
@@ -24,6 +37,13 @@ import {
 import { MonsterArt } from "../../components/MonsterArt";
 import { PointsCelebration } from "./PointsCelebration";
 
+interface MoodState {
+  childId: string;
+  date: string;
+  today: MoodEntry | null;
+  hasHistory: boolean;
+}
+
 function daysUntilWeekday(target: number): number {
   const now = new Date();
   const current = now.getDay();
@@ -40,6 +60,44 @@ export function ChildHome() {
   const [pendingCoupons, setPendingCoupons] = useState(0);
   const [todayPoints, setTodayPoints] = useState(0);
   const [study, setStudy] = useState<StudyStatus | null>(null);
+  const [mood, setMood] = useState<MoodState | null>(null);
+  const [changingMood, setChangingMood] = useState(false);
+  const childId = selectedChild?.id;
+
+  // 每日心情：首頁只讀今天那一筆；還沒打卡、這支手機也沒看過說明時，才去看以前有沒有打過卡
+  const loadMood = useCallback(async () => {
+    if (!childId) return;
+    const date = localDateKey();
+    try {
+      const today = await getTodayMood(childId);
+      const hasHistory = today !== null || introSeen(childId) || (await listMoodEntries(childId)).length > 0;
+      setMood({ childId, date, today, hasHistory });
+    } catch {
+      // 讀不到心情就先不顯示心情卡，不影響首頁其他功能
+    }
+  }, [childId]);
+
+  useEffect(() => {
+    void loadMood();
+  }, [loadMood]);
+
+  // App 放在背景過夜，隔天早上打開時換成新的一天
+  useEffect(() => {
+    function onVisible() {
+      if (document.visibilityState === "visible" && mood && mood.date !== localDateKey()) void loadMood();
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [mood, loadMood]);
+
+  const onMoodSaved = useCallback(
+    (entry: MoodEntry) => {
+      setMood((prev) =>
+        prev && prev.childId === entry.childId ? { ...prev, today: entry, hasHistory: true } : prev
+      );
+    },
+    []
+  );
 
   useEffect(() => {
     (async () => {
@@ -85,6 +143,8 @@ export function ChildHome() {
   // 剛打倒怪獸、家長還沒派出下一隻：舞台上留著倒地的怪獸
   const knockedOut = !monster ? lastDefeated : null;
   const recordsPath = pendingCoupons > 0 ? "/child/records?tab=coupons" : "/child/records";
+  const moodReady = mood !== null && mood.childId === selectedChild.id;
+  const soundEnabled = settings?.soundEnabled ?? true;
 
   return (
     <div className="child-world">
@@ -93,7 +153,18 @@ export function ChildHome() {
 
         <header className="hud">
           <div className="hud-pill hud-player">
-            <ChildAvatar avatar={selectedChild.avatar} size={36} />
+            <span className="hud-avatar">
+              <ChildAvatar avatar={selectedChild.avatar} size={36} />
+              {moodReady && mood.today && (
+                <button
+                  className="mood-badge"
+                  onClick={() => setChangingMood(true)}
+                  aria-label={`今天的心情：${mood.today.mood}。點一下可以換`}
+                >
+                  <MoodFlower mood={mood.today.mood} />
+                </button>
+              )}
+            </span>
             {children.length > 1 ? (
               <select
                 className="hud-select"
@@ -119,6 +190,18 @@ export function ChildHome() {
             <GearIcon />
           </button>
         </header>
+
+        {moodReady && (
+          <MoodCheckinCard
+            key={`${mood.childId}-${mood.date}`}
+            child={selectedChild}
+            date={mood.date}
+            today={mood.today}
+            hasHistory={mood.hasHistory}
+            soundEnabled={soundEnabled}
+            onSaved={onMoodSaved}
+          />
+        )}
 
         <div className="boss-stage">
           <span className="stage-chip">{monster ? "今天的挑戰" : knockedOut ? "勝利！" : "冒險準備中"}</span>
@@ -247,7 +330,7 @@ export function ChildHome() {
           </span>
           <span className="record-banner-text">
             <span className="record-banner-label">我的紀錄</span>
-            <span className="record-banner-caption">獎勵券、怪獸圖鑑、點數紀錄</span>
+            <span className="record-banner-caption">獎勵券、怪獸圖鑑、點數、心情花園</span>
           </span>
           {pendingCoupons > 0 && <span className="count-pill">{pendingCoupons} 張券</span>}
         </button>
@@ -277,6 +360,17 @@ export function ChildHome() {
       </footer>
 
       <PointsCelebration />
+
+      {changingMood && moodReady && (
+        <MoodChangeDialog
+          child={selectedChild}
+          today={mood.today}
+          hasHistory={mood.hasHistory}
+          soundEnabled={soundEnabled}
+          onClose={() => setChangingMood(false)}
+          onSaved={onMoodSaved}
+        />
+      )}
     </div>
   );
 }

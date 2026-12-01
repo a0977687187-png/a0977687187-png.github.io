@@ -15,6 +15,7 @@ export function ParentSection({ label, tabs }: { label: string; tabs: SectionTab
   function badgeText(key: keyof ParentBadges | undefined): string | null {
     if (key === "coupons" && badges.coupons > 0) return String(badges.coupons);
     if (key === "noMonster" && badges.noMonster) return "!";
+    if (key === "care" && badges.care > 0) return String(badges.care);
     return null;
   }
 

@@ -16,6 +16,9 @@ import { Modal } from "../../components/Modal";
 import { ChildAvatar } from "../../components/ChildAvatar";
 import { AlertIcon, BackIcon, CoinIcon, HeartIcon, MonsterIcon, ScrollIcon, TicketIcon } from "../../components/GameIcons";
 import { ChildChips } from "./ChildChips";
+import { useParentOutlet } from "./parentOutlet";
+import { useMoodAlerts } from "../mood/useMoodAlerts";
+import { MoodAlertCard } from "../mood/MoodAlertCard";
 
 /** 怪獸狀態：場上有怪獸／場上沒有但關卡有排隊／一隻都沒有 */
 type MonsterStatus = "active" | "queued" | "empty";
@@ -34,6 +37,9 @@ export function ParentHome() {
   const [toast, setToast] = useState<string | null>(null);
   const [pendingCoupons, setPendingCoupons] = useState(0);
   const [monsterStatus, setMonsterStatus] = useState<MonsterStatus>("active");
+  const { refreshBadges } = useParentOutlet();
+  // 連續低落提醒：一進家長模式最上面就看得到（所有孩子都看，不只目前選的這個）
+  const moodAlerts = useMoodAlerts(refreshBadges);
 
   useEffect(() => {
     (async () => {
@@ -113,6 +119,18 @@ export function ParentHome() {
 
   return (
     <div className="stack">
+      {moodAlerts.unacknowledged.map((alert) => {
+        const child = children.find((c) => c.id === alert.childId);
+        return child ? (
+          <MoodAlertCard
+            key={alert.childId}
+            alert={alert}
+            child={child}
+            onAcknowledge={() => moodAlerts.acknowledge(alert)}
+          />
+        ) : null;
+      })}
+
       <ChildChips />
 
       {selectedChild && (

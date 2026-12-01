@@ -8,7 +8,7 @@ import {
   CUSTOM_SKILL_NAME_MAX,
   STARTER_HERO_ID,
 } from "../content/heroesSeed";
-import { dayKey } from "../utils/dates";
+import { dayKey, localDateKey } from "../utils/dates";
 import type {
   Child,
   ContentPack,
@@ -21,6 +21,8 @@ import type {
   SkillUnlock,
   PointLedgerEntry,
   LedgerRefType,
+  MoodEntry,
+  MoodKind,
   Prize,
   Question,
   QuizAttempt,
@@ -1088,4 +1090,46 @@ export async function redeemCoupon(id: string): Promise<RewardCoupon> {
   const next: RewardCoupon = { ...coupon, redeemed: true, redeemedAt: nowIso() };
   await put("rewardCoupons", next);
   return next;
+}
+
+// ---------- 每日心情（規劃書：不給點、不扣點，只用來畫花園、週曆和提醒家長） ----------
+
+/** 每日打卡一天一筆：同一天改心情就改這一筆 */
+function moodCheckinId(childId: string, date: string): string {
+  return `${childId}_${date}`;
+}
+
+export async function listMoodEntries(childId?: string): Promise<MoodEntry[]> {
+  const all = await getAll<MoodEntry>("moodEntries");
+  return childId ? all.filter((e) => e.childId === childId) : all;
+}
+
+/** 今天的打卡（還沒打卡就是 null）；首頁只讀這一筆，不用整個資料表 */
+export async function getTodayMood(childId: string): Promise<MoodEntry | null> {
+  return (await getById<MoodEntry>("moodEntries", moodCheckinId(childId, localDateKey()))) ?? null;
+}
+
+/** 種下（或換掉）今天的花。同一朵再點一次不會多記一筆「換過」。 */
+export async function saveTodayMood(childId: string, mood: MoodKind): Promise<MoodEntry> {
+  const date = localDateKey();
+  const id = moodCheckinId(childId, date);
+  return transact(["moodEntries"], async (tx) => {
+    const existing = await tx.get<MoodEntry>("moodEntries", id);
+    const at = nowIso();
+    let next: MoodEntry;
+    if (existing) {
+      const changes = existing.changes ?? [];
+      const last = changes[changes.length - 1];
+      next = {
+        ...existing,
+        mood,
+        updatedAt: at,
+        changes: last?.mood === mood ? changes : [...changes, { mood, at }],
+      };
+    } else {
+      next = { id, childId, date, mood, source: "checkin", changes: [{ mood, at }], createdAt: at, updatedAt: at };
+    }
+    tx.put("moodEntries", next);
+    return next;
+  });
 }

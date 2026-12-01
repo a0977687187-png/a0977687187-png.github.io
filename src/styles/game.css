@@ -599,6 +599,30 @@
   box-shadow: 0 1px 0 var(--sun-dark);
 }
 
+/* 320px 的小手機：三個膠囊（今日、兌獎倒數、我的任務）都出現時原本會超出畫面 */
+@media (max-width: 350px) {
+  .world-footer {
+    gap: 6px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .footer-chip {
+    gap: 4px;
+    padding: 6px 4px;
+    font-size: 13px;
+  }
+
+  .footer-chip svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .footer-chip .num {
+    font-size: 16px;
+  }
+}
+
 /* ---------- 孩子端內頁（任務、施工中） ---------- */
 .child-page {
   flex: 1;
@@ -1156,10 +1180,11 @@
 }
 
 /* ===== 我的紀錄 ===== */
+/* 4 個分頁（獎勵券、怪獸圖鑑、點數紀錄、心情花園）；320px 寬每格約 67px */
 .record-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .record-tab {
@@ -1182,6 +1207,17 @@
 .record-tab-icon {
   width: 30px;
   height: 30px;
+}
+
+@media (max-width: 350px) {
+  .record-tab {
+    font-size: 14px;
+  }
+
+  .record-tab-icon {
+    width: 27px;
+    height: 27px;
+  }
 }
 
 .record-tab.active {

@@ -4,6 +4,8 @@ import { useOutletContext } from "react-router-dom";
 export interface ParentBadges {
   coupons: number;
   noMonster: boolean;
+  /** 幾個孩子有還沒按「我知道了」的連續低落提醒 */
+  care: number;
 }
 
 /** 家長模式各分頁共用：資料變動後通知頂列重新計算分頁上的提醒標記（待兌現券、場上沒怪獸）。 */

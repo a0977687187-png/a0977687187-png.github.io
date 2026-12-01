@@ -163,6 +163,11 @@ export const sfx = {
     tone({ type: "triangle", from: 784, dur: 0.55, gain: 0.07, delay: 0.4 });
     tone({ type: "triangle", from: 659, dur: 0.55, gain: 0.07, delay: 0.4 });
   },
+  /** 心情花開了：輕輕往上的鈴聲（不用慶祝感太強的號角） */
+  bloom(): void {
+    [659, 784, 988, 1319].forEach((f, i) => tone({ type: "sine", from: f, dur: 0.32, gain: 0.09, delay: i * 0.09 }));
+    tone({ type: "triangle", from: 1976, dur: 0.4, gain: 0.03, delay: 0.27 });
+  },
   /** 點數不夠時的提示音 */
   denied(): void {
     tone({ type: "square", from: 180, dur: 0.09, gain: 0.1 });

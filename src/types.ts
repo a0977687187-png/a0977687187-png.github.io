@@ -155,6 +155,32 @@ export interface QuizAttempt {
   timestamp: string;
 }
 
+/** 每日心情的 6 種情緒（規劃書：用情緒的名字，讓孩子練習替感受命名） */
+export type MoodKind = "開心" | "平靜" | "難過" | "生氣" | "害怕" | "擔心";
+
+/** checkin = 首頁每天打卡；diary = 寫心事時選的心情（心事那一段才會用到） */
+export type MoodSource = "checkin" | "diary";
+
+export interface MoodChange {
+  mood: MoodKind;
+  at: string; // ISO 時間
+}
+
+/**
+ * 心情紀錄（moodEntries）。每日打卡一天一筆，id 是「孩子 id_日期」，當天改心情就改同一筆；
+ * changes 記下當天每一次的選擇（含第一次），家長心情週曆點進去看得到換過的時間。
+ */
+export interface MoodEntry {
+  id: string;
+  childId: string;
+  date: string; // 當地日期 YYYY-MM-DD
+  mood: MoodKind; // 最後選的心情（花園、週曆、連續低落提醒都看這個）
+  source: MoodSource;
+  changes: MoodChange[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ContentPack {
   packId: string;
   name: string;

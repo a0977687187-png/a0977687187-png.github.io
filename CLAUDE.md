@@ -53,18 +53,32 @@
   - `repository.ts`：所有讀寫。`txTypes.ts`：交易介面。
   - `syncSession.ts`、`firebaseConfig.ts`：家庭代碼（localStorage `yuzu-household-code`）與匿名登入。
 - `src/content/`：`seed.ts`（內建內容包 2.0.0：11 位英雄、22 招、1500 題；更新內容包時保留家長調過的價格、上下架和解鎖價）、`heroesSeed.ts`（含家裡版舊代號對應表）、`questionsSeed.ts`、`monsterDesigns.ts`、`heroes/`（英雄 SVG，`heroKit.tsx` 是共用的身體和姿勢）、`monsters/`（怪獸 SVG，`MonsterFace.tsx` 是共用的受傷、哭、擊倒表情）、`avatarRegistry.tsx`（角色代號對應畫法）。
-- `src/features/`：`child/`（首頁、任務、我的紀錄、每日測驗、獎品、讀書時間）、`battle/`（戰鬥頁；`battleFx.ts` 打擊感、`sfx.ts` 音效）、`heroes/`（英雄商店）、`parent/`（家長模式，見下）、`setupWizard/`、`sync/SyncGate.tsx`（同步版第一次開啟時建立或加入家庭）。
-- 家長模式是 3×3 分組：快速給點、兌獎、任務管理、冒險、孩子管理、統計報表、設定；「兌獎」「冒險」底下再分小頁（`ParentSection.tsx`）。「關心」「健康」兩格等功能做好才加。
+- `src/features/`：`child/`（首頁、任務、我的紀錄、每日測驗、獎品、讀書時間）、`battle/`（戰鬥頁；`battleFx.ts` 打擊感、`sfx.ts` 音效）、`heroes/`（英雄商店）、`mood/`（每日心情，見下）、`parent/`（家長模式，見下）、`setupWizard/`、`sync/SyncGate.tsx`（同步版第一次開啟時建立或加入家庭）。
+- 每日心情：`src/content/moods.ts`（6 種情緒的顏色和那 6 句話）、`features/mood/`（`MoodFlower` 花朵臉 SVG、`MoodCheckinCard` 首頁心情卡、`MoodChangeDialog` 換心情、`MoodGarden` 花園、`moodAlerts.ts` 連續低落規則和「我知道了」、`speech.ts` 唸讀、`moodPrefs.ts` 這支手機的跳過和看過說明、`moodData.ts` 家長端讀取快取）。資料在 `moodEntries`：每日打卡一天一筆，id 是「孩子 id_日期」，`changes` 記當天每次的選擇。
+- 家長模式是 3×3 分組：快速給點、關心、兌獎、任務管理、冒險、孩子管理、統計報表、設定；「關心」「兌獎」「冒險」底下再分小頁（`ParentSection.tsx`）。「關心」目前有心情週曆、關心提醒（`CarePage.tsx`），心事信箱等做心事時加；「健康」等功能做好才加。
 - `src/state/`：`AppDataContext.tsx`（孩子、設定等全域狀態；啟動時跑遷移、合併內建內容包）、`ParentAuthContext.tsx`（家長 PIN）。
-- `src/styles/`：`game.css`（孩子端）、`parent.css`（家長端）、`battle.css`、`heroes.css`。顏色變數在 `src/index.css`，共用按鈕等在 `src/App.css`。
+- `src/styles/`：`game.css`（孩子端）、`parent.css`（家長端）、`battle.css`、`heroes.css`、`mood.css`（每日心情，孩子端和家長端都在這）。顏色變數在 `src/index.css`，共用按鈕等在 `src/App.css`。
 - `src/components/`：`GameIcons.tsx`（自繪圖示）、`KidConfirm.tsx`（孩子端確認按鈕和點數算式）、`MonsterArt`、`HeroArt`、`CouponTicket` 等共用元件。
 - PWA：`vite.config.ts`、`public/manifest.webmanifest`、`index.html`。圖示原稿在 `icon-src/`，重產圖示用 `npm install --no-save sharp && node icon-src/make-icons.mjs`。
 
-## 進度（2026-11-28）
+## 進度（2026-12-01）
 
-- 家裡版（同步、測驗、獎品、讀書時間、統計、PWA）和公司版（遊戲風介面、英雄與招式、獎勵券管理）已經合併在 `merge-company` 分支，還沒上線。家裡版的 5 位英雄和 7 隻怪獸都用新畫風重畫了。
-- 上線前要先請家祥在現在的正式站「設定 → 匯出 JSON 備份」，萬一轉換出問題可以還原。上線後家裡的手機重新打開，就會自動轉換舊資料；要核對點數、買過的英雄、怪獸、獎勵券都還在。
-- 接下來照順序做，每做完一段就上線：每日心情 → 許願池 → 我的心事 → 健康追蹤。心事的關鍵字、危險圖卡、處理步驟和專線，以及健康的細節，做到時先出草稿給家祥看。
+- 家裡版（同步、測驗、獎品、讀書時間、統計、PWA）和公司版（遊戲風介面、英雄與招式、獎勵券管理）合併後，2026-11-30 上線（家祥決定不先匯出備份）。家裡的手機重新打開後會自動轉換舊資料；還在等他核對點數、買過的英雄、怪獸、獎勵券都還在。
+- 每日心情 2026-12-01 完成：首頁心情卡、頭像小花換心情、心情小花園、家長「關心」（心情週曆、連續低落提醒）。11/30 開工前問了 10 題細節，見下面。
+- 接下來照順序做，每做完一段就上線：許願池 → 我的心事 → 健康追蹤。心事的關鍵字、危險圖卡、處理步驟和專線，以及健康的細節，做到時先出草稿給家祥看。心事做好後，寫心事時選的心情（`moodEntries` 的 source `diary`）也要算進週曆和連續低落提醒（目前只看每日打卡）。
+
+## 2026-11-30 每日心情定案的 10 項
+
+1. 6 個表情是 6 種花朵臉，選哪朵花園就長哪朵；顏色照 `docs/UI設計參數.md`。
+2. 心情小花園是月曆花圃：一天一格，沒打卡是空土、不打叉，可以往前翻月份。
+3. 種好花說一句對應心情的話（句子在 `src/content/moods.ts`），停 2～3 秒收起來。
+4. 打完卡，頭像角落掛今天的小花，點它換；花園點今天那格也可以；以前的日子不能改。
+5. 每個孩子第一次打卡前一頁說明（不會被罵、不會扣點、爸媽看得到），花園頁留一行小字。
+6. 家長週曆一天一朵（最後選的），換過的日子有「換」記號，點開看時間。
+7. 低落提醒在家長首頁最上方加「關心」紅點；按「我知道了」收起來，每支手機各自記；持續低落再多 3 次再提醒。
+8. 沒打卡的日子跳過不看；最近 3 次打卡都低落、而且都在 7 天內才提醒；一天換過的用最後那朵算。
+9. 不問原因。
+10. 手機內建語音唸花名和那句話，跟著設定裡的「音效」開關。
 
 ## 2026-11-25 合併時定案的 15 項
 

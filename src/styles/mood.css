@@ -1,0 +1,1015 @@
+/* ===== 每日心情：首頁心情卡、換心情對話框、心情小花園、家長心情週曆與關心提醒 =====
+   顏色照 docs/UI設計參數.md 的情緒色；每朵花的顏色由元件用 --mood 傳進來。 */
+
+/* ---------- 首頁心情卡（天空區頂列下方） ---------- */
+.mood-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px 12px 10px;
+  border-radius: 24px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 6px 0 rgba(6, 16, 24, 0.35);
+  animation: mood-card-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.mood-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mood-card-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.mood-skip {
+  flex: none;
+  min-height: 44px;
+  padding: 0 10px;
+  border: none;
+  background: none;
+  color: var(--color-secondary);
+  font-size: 15px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mood-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.mood-choice {
+  --mood: var(--sun);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 0 4px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: transform 0.08s ease;
+}
+
+.mood-choice:active {
+  transform: translateY(2px) scale(0.95);
+}
+
+.mood-choice:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.mood-choice:focus-visible {
+  outline: 3px solid var(--sky-top);
+  outline-offset: 1px;
+}
+
+.mood-choice.is-current {
+  border-color: var(--mood);
+  background: #fff8e1;
+  background: color-mix(in srgb, var(--mood) 14%, #fff);
+}
+
+.mood-choice-art {
+  display: block;
+  width: 100%;
+  max-width: 50px;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 3px 0 rgba(27, 45, 87, 0.16));
+}
+
+.mood-choice-name {
+  white-space: nowrap;
+}
+
+.mood-error {
+  margin: 0;
+  color: var(--berry);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* 跳過之後：一行小提示，點一下再打開 */
+.mood-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 4px 14px 4px 6px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  background: rgba(12, 28, 39, 0.55);
+  color: #fff;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.mood-hint:active {
+  transform: translateY(2px);
+}
+
+.mood-hint-sprout {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.mood-hint-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 350px) {
+  .mood-hint {
+    font-size: 14px;
+  }
+}
+
+/* ---------- 第一次的說明 ---------- */
+.mood-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.mood-intro-flowers {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 0 16px 6px;
+}
+
+/* 花圃的土 */
+.mood-intro-flowers::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  height: 16px;
+  border-radius: 999px;
+  border: 2px solid #7a4e28;
+  background: #b98250;
+}
+
+.mood-intro-flower {
+  width: 40px;
+  height: 60px;
+  transform-origin: 50% 100%;
+  animation: mood-sway 2.8s ease-in-out infinite alternate;
+}
+
+.mood-intro-flower:nth-child(2) {
+  width: 48px;
+  height: 72px;
+  animation-delay: -1.2s;
+}
+
+.mood-intro-flower:nth-child(3) {
+  animation-delay: -0.6s;
+}
+
+.mood-intro-text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+
+.mood-intro-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.mood-intro-ok {
+  flex: 1;
+}
+
+.mood-speak {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  padding: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: #fff;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.mood-speak:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+/* ---------- 種好花之後的回應 ---------- */
+.mood-response {
+  --mood: var(--sun);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  border: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mood-response.mood-card {
+  flex-direction: row;
+  padding: 12px 14px;
+}
+
+.mood-response.is-sheet {
+  flex-direction: column;
+  padding: 4px 0;
+  background: none;
+  text-align: center;
+}
+
+.mood-plant {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: end center;
+  width: 76px;
+  height: 96px;
+}
+
+.mood-plant-glow {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 74px;
+  height: 74px;
+  margin-left: -37px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 216, 119, 0.7) 0%, transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--mood) 50%, transparent) 0%, transparent 70%);
+  animation: mood-glow 1.6s ease-out 0.3s both;
+}
+
+.mood-plant-flower {
+  position: relative;
+  width: 60px;
+  height: 90px;
+  margin-bottom: 4px;
+  transform-origin: 50% 100%;
+  animation: mood-grow 0.75s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.mood-plant-soil {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 66px;
+  height: 16px;
+  margin-left: -33px;
+  border-radius: 50%;
+  border: 2px solid #7a4e28;
+  background: #b98250;
+}
+
+.mood-say {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  animation: mood-say-in 0.4s ease 0.35s both;
+}
+
+.mood-say-name {
+  align-self: flex-start;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--mood);
+  color: #fff;
+  font-size: 16px;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 0 rgba(27, 45, 87, 0.25);
+}
+
+.is-sheet .mood-say-name {
+  align-self: center;
+}
+
+.mood-say-text {
+  font-size: 17px;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+/* ---------- 頭像角落的今天小花 ---------- */
+.hud-avatar {
+  position: relative;
+  flex: none;
+  display: flex;
+}
+
+.mood-badge {
+  position: absolute;
+  right: -8px;
+  bottom: -7px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.3));
+  animation: mood-badge-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+/* 加大可以點的範圍，但右邊不要蓋到孩子的名字 */
+.mood-badge::before {
+  content: "";
+  position: absolute;
+  inset: -9px -2px -9px -10px;
+}
+
+.mood-badge svg {
+  position: relative;
+  display: block;
+}
+
+/* ---------- 換心情的對話框 ---------- */
+.mood-modal .mood-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.mood-modal .mood-choice {
+  padding: 8px 0 6px;
+  border-color: #e6ebf1;
+  background: #f6f8fb;
+}
+
+.mood-modal .mood-choice.is-current {
+  border-color: var(--mood);
+  background: #fff8e1;
+  background: color-mix(in srgb, var(--mood) 16%, #fff);
+}
+
+.mood-modal .mood-choice-art {
+  max-width: 56px;
+}
+
+/* ---------- 我的紀錄 → 心情小花園 ---------- */
+.garden-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 10px;
+  border-radius: 22px;
+  border: 3px solid var(--ink);
+  background: linear-gradient(180deg, #e2f5ff 0%, #effbe9 100%);
+  color: var(--ink);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3);
+}
+
+.garden-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.garden-nav {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 9px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.garden-nav:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.garden-nav.is-next svg {
+  transform: rotate(180deg);
+}
+
+.garden-nav:disabled {
+  opacity: 0.3;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
+}
+
+.garden-month {
+  flex: 1;
+  min-width: 0;
+  font-size: 19px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.garden-month .num {
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: 24px;
+}
+
+.garden-count {
+  margin: 0;
+  font-size: 15px;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.garden-count .num {
+  font-family: var(--font-num);
+  font-size: 20px;
+  color: #1f9e6e;
+}
+
+.garden-weekdays,
+.garden-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.garden-weekdays {
+  font-size: 13px;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.garden-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  height: 68px;
+  padding: 0 0 4px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.garden-cell.is-blank {
+  background: none;
+}
+
+.garden-cell:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.garden-cell.is-today {
+  border-color: var(--sun);
+  background: #fff8e1;
+  box-shadow: 0 0 0 2px rgba(255, 183, 43, 0.35);
+}
+
+.garden-cell.is-selected {
+  border-color: var(--ink);
+  background: #fff;
+}
+
+.garden-cell:focus-visible {
+  outline: 3px solid var(--sky-top);
+  outline-offset: 1px;
+}
+
+.garden-date {
+  position: absolute;
+  top: 2px;
+  left: 5px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--ink-soft);
+}
+
+.garden-flower {
+  display: block;
+  width: 30px;
+  height: 45px;
+  margin-bottom: -6px;
+}
+
+.garden-sprout {
+  display: block;
+  width: 26px;
+  height: 26px;
+  margin-bottom: -4px;
+}
+
+/* 土要疊在莖的下面一截上，看起來像種進去 */
+.garden-soil {
+  position: relative;
+  flex: none;
+  width: 80%;
+  max-width: 34px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid #7a4e28;
+  background: #b98250;
+}
+
+.garden-cell:not(.has-flower) .garden-soil {
+  opacity: 0.75;
+}
+
+.garden-detail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  margin: 0;
+  font-size: 15px;
+  text-align: center;
+}
+
+.garden-detail-flower {
+  flex: none;
+  width: 30px;
+  height: 30px;
+}
+
+.garden-legend {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 8px;
+}
+
+.garden-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: var(--night-700);
+  color: #fff;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.garden-legend-flower {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.garden-note {
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* ---------- 家長端：連續低落提醒卡 ---------- */
+.notice-card.mood-alert {
+  border-color: #b7aefc;
+  background: #f4f2ff;
+}
+
+.mood-alert-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mood-alert-days li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  width: 40px;
+}
+
+.mood-alert-flower {
+  width: 34px;
+  height: 34px;
+}
+
+.mood-alert-date {
+  font-family: var(--font-num);
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.mood-alert-actions {
+  width: 100%;
+}
+
+.mood-alert-actions .primary-btn,
+.mood-alert-actions .secondary-btn {
+  margin-left: 0;
+  white-space: nowrap;
+}
+
+/* 已經按過「我知道了」、但還在連續低落中的孩子（關心提醒頁） */
+.care-seen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 2px dashed rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+
+.care-seen-text {
+  flex: 1 1 160px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.care-seen-text b {
+  font-weight: normal;
+  font-size: 16px;
+}
+
+.care-seen-text small {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.care-seen .mood-alert-date {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.care-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+/* ---------- 家長端：心情週曆 ---------- */
+.week-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.week-nav-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 9px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  background: rgba(12, 28, 39, 0.45);
+  color: #fff;
+  cursor: pointer;
+}
+
+.week-nav-btn.is-next svg {
+  transform: rotate(180deg);
+}
+
+.week-nav-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.week-nav-label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.week-nav-label .num {
+  font-family: var(--font-num);
+  font-weight: 600;
+  font-size: 22px;
+}
+
+.week-nav-label small {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--sun);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.mood-week-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mood-week-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mood-week-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 19px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mood-week-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.mood-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 6px 0;
+  border-radius: 14px;
+  border: 2px solid #e6ebf1;
+  background: #f6f8fb;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.mood-day.is-today {
+  border-color: var(--sun);
+  background: #fff8e1;
+}
+
+.mood-day.is-selected {
+  border-color: var(--ink);
+  background: #fff;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.mood-day:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.mood-day:focus-visible {
+  outline: 3px solid var(--sky-top);
+  outline-offset: 1px;
+}
+
+.mood-day-wd {
+  font-size: 12px;
+  line-height: 1.1;
+  color: var(--ink-soft);
+}
+
+.mood-day-date {
+  font-family: var(--font-num);
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.1;
+}
+
+.mood-day-flower {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 34px;
+  aspect-ratio: 1;
+  margin-top: 2px;
+}
+
+.mood-day-empty {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #c9d4e0;
+}
+
+.mood-day-changed {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: var(--ink);
+  color: #fff;
+  font-size: 10px;
+  line-height: 1;
+}
+
+.mood-day-changed.is-legend {
+  position: static;
+  border-color: var(--ink);
+}
+
+.mood-day-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #f1f5f9;
+}
+
+.mood-day-detail-date {
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+.mood-change-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mood-change-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+
+.mood-change-flower {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.mood-day-detail-none {
+  font-size: 15px;
+}
+
+.mood-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(12, 28, 39, 0.35);
+  color: #fff;
+  font-size: 14px;
+}
+
+.mood-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.mood-legend-flower {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.mood-calendar-note {
+  margin: 0;
+}
+
+/* ---------- 動畫 ---------- */
+@keyframes mood-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mood-grow {
+  0% {
+    opacity: 0;
+    transform: scale(0.15, 0);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes mood-glow {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.55;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes mood-say-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mood-sway {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes mood-badge-pop {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mood-card,
+  .mood-plant-flower,
+  .mood-plant-glow,
+  .mood-say,
+  .mood-intro-flower,
+  .mood-badge {
+    animation: none !important;
+  }
+}
