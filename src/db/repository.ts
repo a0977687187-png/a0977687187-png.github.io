@@ -1,4 +1,4 @@
-import { getAll, getById, put, remove, transact } from "./database";
+import { getAll, getById, put, remove, transact, type Tx } from "./database";
 import {
   CORE_HEROES,
   CORE_SKILLS,
@@ -9,6 +9,7 @@ import {
   STARTER_HERO_ID,
 } from "../content/heroesSeed";
 import { dayKey, localDateKey } from "../utils/dates";
+import { MAX_PENDING_WISHES, WISH_TEXT_MAX } from "../content/wishCards";
 import type {
   Child,
   ContentPack,
@@ -24,6 +25,8 @@ import type {
   MoodEntry,
   MoodKind,
   Prize,
+  Wish,
+  WishKind,
   Question,
   QuizAttempt,
   QuizSubject,
@@ -339,22 +342,27 @@ function cleanDraft(draft: MonsterDraft): MonsterDraft {
   };
 }
 
+/** 新怪獸的資料：場上沒有怪獸就直接上場，否則排到關卡最後面。mine＝這個孩子現有的怪獸。 */
+function buildNewMonster(childId: string, mine: Monster[], draft: MonsterDraft): Monster {
+  const hasActive = mine.some((m) => m.status === "挑戰中");
+  const lastOrder = mine.filter((m) => m.status === "排隊中").reduce((max, m) => Math.max(max, m.queueOrder ?? 0), 0);
+  const clean = cleanDraft(draft);
+  return {
+    ...clean,
+    id: uid(),
+    childId,
+    currentHp: clean.maxHp,
+    status: hasActive ? "排隊中" : "挑戰中",
+    ...(hasActive ? { queueOrder: lastOrder + 1 } : {}),
+    createdAt: nowIso(),
+  };
+}
+
 /** 新增怪獸：場上沒有怪獸就直接上場，否則排到關卡最後面。 */
 export async function addMonster(childId: string, draft: MonsterDraft): Promise<Monster> {
   return transact(["monsters"], async (tx) => {
     const mine = (await tx.getAll<Monster>("monsters")).filter((m) => m.childId === childId);
-    const hasActive = mine.some((m) => m.status === "挑戰中");
-    const lastOrder = mine.filter((m) => m.status === "排隊中").reduce((max, m) => Math.max(max, m.queueOrder ?? 0), 0);
-    const clean = cleanDraft(draft);
-    const monster: Monster = {
-      ...clean,
-      id: uid(),
-      childId,
-      currentHp: clean.maxHp,
-      status: hasActive ? "排隊中" : "挑戰中",
-      ...(hasActive ? { queueOrder: lastOrder + 1 } : {}),
-      createdAt: nowIso(),
-    };
+    const monster = buildNewMonster(childId, mine, draft);
     tx.put("monsters", monster);
     return monster;
   });
@@ -483,6 +491,7 @@ export async function attackMonster(childId: string, monsterId: string, damage =
         reward: monster.reward,
         redeemed: false,
         createdAt: timestamp,
+        ...(monster.wishId ? { wishId: monster.wishId } : {}),
       }
     : null;
 
@@ -1132,4 +1141,206 @@ export async function saveTodayMood(childId: string, mood: MoodKind): Promise<Mo
     tx.put("moodEntries", next);
     return next;
   });
+}
+
+// ---------- 許願池（規劃書＋2026-12-01 定案）：願望一律給爸媽看，回應後接上獎品、怪獸、約定卡 ----------
+
+export async function listWishes(childId?: string): Promise<Wish[]> {
+  const all = await getAll<Wish>("wishes");
+  return childId ? all.filter((w) => w.childId === childId) : all;
+}
+
+export interface WishDraft {
+  kind: WishKind;
+  cardId?: string;
+  text?: string;
+  drawing?: string;
+}
+
+/** 許一個願：圖卡、畫畫、打字至少要有一樣；許願瓶最多裝 3 個等待中的願望。 */
+export async function createWish(childId: string, draft: WishDraft): Promise<Wish> {
+  const text = draft.text?.trim().slice(0, WISH_TEXT_MAX) || undefined;
+  if (!draft.cardId && !text && !draft.drawing) throw new Error("先選一張圖卡、畫畫或打字，告訴爸爸媽媽你的願望");
+  return transact(["wishes"], async (tx) => {
+    const pending = (await tx.getAll<Wish>("wishes")).filter((w) => w.childId === childId && w.status === "等待中");
+    if (pending.length >= MAX_PENDING_WISHES) throw new Error("許願瓶滿了，等爸爸媽媽回信，或先收回一個願望");
+    const wish: Wish = {
+      id: uid(),
+      childId,
+      kind: draft.kind,
+      cardId: draft.cardId,
+      text,
+      drawing: draft.drawing,
+      status: "等待中",
+      createdAt: nowIso(),
+    };
+    tx.put("wishes", wish);
+    return wish;
+  });
+}
+
+/** 孩子收回還在等待中的願望；爸媽回應過的就不能收回了。收回的願望直接刪掉。 */
+export async function withdrawWish(wishId: string): Promise<void> {
+  await transact(["wishes"], async (tx) => {
+    const wish = await tx.get<Wish>("wishes", wishId);
+    if (!wish) return;
+    if (wish.status !== "等待中") throw new Error("爸爸媽媽已經回信了，不能收回囉");
+    tx.remove("wishes", wishId);
+  });
+}
+
+/** 孩子拆開回信 */
+export async function markWishSeen(wishId: string): Promise<Wish | undefined> {
+  const wish = await getById<Wish>("wishes", wishId);
+  if (!wish || wish.seenAt || wish.status === "等待中") return wish;
+  const next: Wish = { ...wish, seenAt: nowIso() };
+  await put("wishes", next);
+  return next;
+}
+
+/** 夢想牆：孩子改變心意可以把夢想拿下來 */
+export async function setDreamOnWall(wishId: string, onWall: boolean): Promise<void> {
+  const wish = await getById<Wish>("wishes", wishId);
+  if (!wish) return;
+  await put("wishes", { ...wish, onWall });
+}
+
+/** 家長在回應前改願望種類（孩子選的種類，家長可以改） */
+export async function changeWishKind(wishId: string, kind: WishKind): Promise<Wish> {
+  return transact(["wishes"], async (tx) => {
+    const wish = await pendingWish(tx, wishId);
+    const next: Wish = { ...wish, kind };
+    tx.put("wishes", next);
+    return next;
+  });
+}
+
+async function pendingWish(tx: Tx, wishId: string): Promise<Wish> {
+  const wish = await tx.get<Wish>("wishes", wishId);
+  if (!wish) throw new Error("找不到這個願望，可能已經被孩子收回了");
+  if (wish.status !== "等待中") throw new Error("這個願望已經回應過了");
+  return wish;
+}
+
+/** 變成獎品：只能換一次（庫存 1 個），照兌獎日換，獎品卡上標「我的願望」。 */
+export async function respondWishPrize(wishId: string, name: string, cost: number): Promise<{ wish: Wish; prize: Prize }> {
+  return transact(["wishes", "prizes"], async (tx) => {
+    const wish = await pendingWish(tx, wishId);
+    const prize: Prize = {
+      id: uid(),
+      childId: wish.childId,
+      name: name.trim() || "我的願望",
+      cost: Math.max(1, Math.round(cost) || 1),
+      stock: 1,
+      active: true,
+      wishId,
+    };
+    const next: Wish = { ...wish, status: "獎品", prizeId: prize.id, respondedAt: nowIso() };
+    tx.put("prizes", prize);
+    tx.put("wishes", next);
+    return { wish: next, prize };
+  });
+}
+
+/** 變成排隊中那隻怪獸的獎勵（正在挑戰的那隻不能換，孩子已經在為牠的獎勵努力）。 */
+export async function respondWishQueuedMonster(
+  wishId: string,
+  monsterId: string,
+  reward: string
+): Promise<{ wish: Wish; monster: Monster }> {
+  return transact(["wishes", "monsters"], async (tx) => {
+    const wish = await pendingWish(tx, wishId);
+    const monster = await tx.get<Monster>("monsters", monsterId);
+    if (!monster || monster.childId !== wish.childId) throw new Error("找不到這隻怪獸");
+    if (monster.status !== "排隊中") throw new Error("只能放在排隊中的怪獸身上");
+    const updated: Monster = { ...monster, reward: reward.trim() || monster.reward, wishId };
+    const next: Wish = { ...wish, status: "怪獸獎勵", monsterId, respondedAt: nowIso() };
+    tx.put("monsters", updated);
+    tx.put("wishes", next);
+    return { wish: next, monster: updated };
+  });
+}
+
+/** 新增一隻怪獸帶著這個願望：場上沒有怪獸就直接上場，否則排到最後。 */
+export async function respondWishNewMonster(wishId: string, draft: MonsterDraft): Promise<{ wish: Wish; monster: Monster }> {
+  return transact(["wishes", "monsters"], async (tx) => {
+    const wish = await pendingWish(tx, wishId);
+    const mine = (await tx.getAll<Monster>("monsters")).filter((m) => m.childId === wish.childId);
+    const monster: Monster = { ...buildNewMonster(wish.childId, mine, draft), wishId };
+    const next: Wish = { ...wish, status: "怪獸獎勵", monsterId: monster.id, respondedAt: nowIso() };
+    tx.put("monsters", monster);
+    tx.put("wishes", next);
+    return { wish: next, monster };
+  });
+}
+
+const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** 「想跟爸媽一起」：約好哪一天，孩子拿到一張約定卡（放在獎勵券匣）。 */
+export async function respondWishPromise(
+  wishId: string,
+  activity: string,
+  date: string
+): Promise<{ wish: Wish; coupon: RewardCoupon }> {
+  if (!DATE_KEY.test(date)) throw new Error("請選約好的日期");
+  return transact(["wishes", "rewardCoupons"], async (tx) => {
+    const wish = await pendingWish(tx, wishId);
+    const coupon: RewardCoupon = {
+      id: uid(),
+      childId: wish.childId,
+      monsterId: "",
+      monsterName: "約定卡",
+      reward: activity.trim() || "一起做一件事",
+      redeemed: false,
+      createdAt: nowIso(),
+      kind: "promise",
+      promiseDate: date,
+      wishId,
+    };
+    const next: Wish = { ...wish, status: "約定", couponId: coupon.id, respondedAt: nowIso() };
+    tx.put("rewardCoupons", coupon);
+    tx.put("wishes", next);
+    return { wish: next, coupon };
+  });
+}
+
+/** 這次先不行：理由一定要寫，替代方案選填。 */
+export async function respondWishDecline(wishId: string, reason: string, alternative?: string): Promise<Wish> {
+  const why = reason.trim();
+  if (!why) throw new Error("請寫一句理由，孩子才知道為什麼");
+  return transact(["wishes"], async (tx) => {
+    const wish = await pendingWish(tx, wishId);
+    const next: Wish = {
+      ...wish,
+      status: "婉拒",
+      reply: why,
+      alternative: alternative?.trim() || undefined,
+      respondedAt: nowIso(),
+    };
+    tx.put("wishes", next);
+    return next;
+  });
+}
+
+/** 長大的夢想：回一句鼓勵，貼到孩子的夢想牆上。 */
+export async function respondWishDream(wishId: string, message: string): Promise<Wish> {
+  const words = message.trim();
+  if (!words) throw new Error("請寫一句鼓勵的話");
+  return transact(["wishes"], async (tx) => {
+    const wish = await pendingWish(tx, wishId);
+    const next: Wish = { ...wish, status: "鼓勵", reply: words, onWall: true, respondedAt: nowIso() };
+    tx.put("wishes", next);
+    return next;
+  });
+}
+
+/** 約定卡改日期（臨時不行時） */
+export async function updatePromiseDate(couponId: string, date: string): Promise<RewardCoupon> {
+  if (!DATE_KEY.test(date)) throw new Error("請選新的日期");
+  const coupon = await getById<RewardCoupon>("rewardCoupons", couponId);
+  if (!coupon || coupon.kind !== "promise") throw new Error("找不到這張約定卡");
+  if (coupon.redeemed) throw new Error("這張約定卡已經做到了");
+  const next: RewardCoupon = { ...coupon, promiseDate: date };
+  await put("rewardCoupons", next);
+  return next;
 }

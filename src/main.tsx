@@ -12,6 +12,7 @@ import "./styles/battle.css";
 import "./styles/parent.css";
 import "./styles/heroes.css";
 import "./styles/mood.css";
+import "./styles/wish.css";
 import App from "./App.tsx";
 import { AppDataProvider } from "./state/AppDataContext";
 import { ParentAuthProvider } from "./state/ParentAuthContext";

@@ -26,6 +26,7 @@ import {
   TicketIcon,
 } from "../../components/GameIcons";
 import { dayKey, formatDate, formatDayLabel, formatTime } from "../../utils/dates";
+import { isPromiseDue } from "../wish/wishLogic";
 import { MoodGarden } from "../mood/MoodGarden";
 import { MoodFlower } from "../mood/MoodFlower";
 
@@ -246,16 +247,17 @@ function CouponsPanel({
       {pending.length > 0 && (
         <>
           <span className="section-tag">還沒兌換的券</span>
-          <p className="records-hint">按「兌換」，請爸爸媽媽輸入 PIN，就能兌換獎勵！</p>
+          <p className="records-hint">按「兌換」，請爸爸媽媽輸入 PIN，就能兌換獎勵！約定卡做到了，也請爸爸媽媽按 PIN 蓋章。</p>
           <div className="ticket-list">
             {pending.map((c) => (
               <CouponTicket
                 key={c.id}
                 coupon={c}
                 avatar={avatarOf(c)}
+                note={isPromiseDue(c) ? "約好的日子到了，記得提醒爸爸媽媽喔" : undefined}
                 action={
                   <button className="primary-btn sm ticket-action" onClick={() => open(c)}>
-                    兌換
+                    {c.kind === "promise" ? "做到了" : "兌換"}
                   </button>
                 }
               />
@@ -292,9 +294,13 @@ function CouponsPanel({
             {done ? (
               <>
                 <h3 className="kid-sheet-title" id="coupon-title">
-                  兌換成功！
+                  {picked.kind === "promise" ? "約定完成！" : "兌換成功！"}
                 </h3>
-                <p className="kid-sheet-text">記得跟爸爸媽媽拿【{picked.reward}】喔！</p>
+                <p className="kid-sheet-text">
+                  {picked.kind === "promise"
+                    ? `跟爸爸媽媽一起完成了【${picked.reward}】，好棒！`
+                    : `記得跟爸爸媽媽拿【${picked.reward}】喔！`}
+                </p>
                 <button className="primary-btn kid-sheet-btn" onClick={close}>
                   太好了！
                 </button>
@@ -304,7 +310,9 @@ function CouponsPanel({
                 <h3 className="kid-sheet-title" id="coupon-title">
                   請爸爸媽媽輸入 PIN
                 </h3>
-                <p className="kid-sheet-text">兌換獎勵【{picked.reward}】</p>
+                <p className="kid-sheet-text">
+                  {picked.kind === "promise" ? `約定卡【${picked.reward}】做到了` : `兌換獎勵【${picked.reward}】`}
+                </p>
                 <PinPad value={pin} onChange={setPin} onComplete={onPinComplete} />
                 {pinError && (
                   <p className="form-error" role="alert">

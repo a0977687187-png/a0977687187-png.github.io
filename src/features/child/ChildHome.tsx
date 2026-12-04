@@ -8,8 +8,11 @@ import {
   listLedger,
   listMoodEntries,
   listRewardCoupons,
+  listWishes,
   type StudyStatus,
 } from "../../db/repository";
+import { MAX_PENDING_WISHES } from "../../content/wishCards";
+import { WishBottle } from "../wish/WishArt";
 import type { Monster, MoodEntry } from "../../types";
 import { localDateKey } from "../../utils/dates";
 import { MoodCheckinCard } from "../mood/MoodCheckinCard";
@@ -61,6 +64,7 @@ export function ChildHome() {
   const [todayPoints, setTodayPoints] = useState(0);
   const [study, setStudy] = useState<StudyStatus | null>(null);
   const [mood, setMood] = useState<MoodState | null>(null);
+  const [wishInfo, setWishInfo] = useState<{ pending: number; replies: number } | null>(null);
   const [changingMood, setChangingMood] = useState(false);
   const childId = selectedChild?.id;
 
@@ -102,13 +106,18 @@ export function ChildHome() {
   useEffect(() => {
     (async () => {
       if (!selectedChild) return;
-      const [monsters, ledger, coupons, studyStatus] = await Promise.all([
+      const [monsters, ledger, coupons, studyStatus, wishes] = await Promise.all([
         listMonsters(selectedChild.id),
         listLedger(selectedChild.id),
         listRewardCoupons(selectedChild.id),
         getStudyStatus(selectedChild.id),
+        listWishes(selectedChild.id).catch(() => []),
       ]);
       setStudy(studyStatus);
+      setWishInfo({
+        pending: wishes.filter((w) => w.status === "等待中").length,
+        replies: wishes.filter((w) => w.status !== "等待中" && !w.seenAt).length,
+      });
       setMonster(monsters.find((m) => m.status === "挑戰中") ?? null);
       const defeated = monsters
         .filter((m) => m.status === "已擊倒")
@@ -251,7 +260,10 @@ export function ChildHome() {
                 <ChestIcon />
               </span>
               <div>
-                <div className="reward-label">擊倒獎勵</div>
+                <div className="reward-label">
+                  擊倒獎勵
+                  {monster.wishId && <span className="wish-tag">我的願望</span>}
+                </div>
                 <div className="reward-text">{monster.reward}</div>
               </div>
             </div>
@@ -333,6 +345,25 @@ export function ChildHome() {
             <span className="record-banner-caption">獎勵券、怪獸圖鑑、點數、心情花園</span>
           </span>
           {pendingCoupons > 0 && <span className="count-pill">{pendingCoupons} 張券</span>}
+        </button>
+
+        {/* 我的小天地（規劃書）：先放許願池，我的心事做好再加進來 */}
+        <span className="section-tag my-corner-tag">我的小天地</span>
+        <button className="record-banner wish-banner" onClick={() => navigate("/child/wishes")}>
+          <span className="wish-banner-bottle" aria-hidden="true">
+            <WishBottle count={wishInfo?.pending ?? 0} />
+          </span>
+          <span className="record-banner-text">
+            <span className="record-banner-label">許願池</span>
+            <span className="record-banner-caption">
+              {wishInfo && wishInfo.replies > 0
+                ? "爸爸媽媽回信了！"
+                : wishInfo && wishInfo.pending >= MAX_PENDING_WISHES
+                  ? "許願瓶滿了，等爸爸媽媽回信"
+                  : `還可以許 ${MAX_PENDING_WISHES - (wishInfo?.pending ?? 0)} 個願`}
+            </span>
+          </span>
+          {wishInfo && wishInfo.replies > 0 && <span className="count-pill">{wishInfo.replies} 封信</span>}
         </button>
       </section>
 

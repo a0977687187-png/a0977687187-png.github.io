@@ -19,6 +19,7 @@ import { ChildChips } from "./ChildChips";
 import { useParentOutlet } from "./parentOutlet";
 import { useMoodAlerts } from "../mood/useMoodAlerts";
 import { MoodAlertCard } from "../mood/MoodAlertCard";
+import { WishNotices } from "../wish/WishNotices";
 
 /** 怪獸狀態：場上有怪獸／場上沒有但關卡有排隊／一隻都沒有 */
 type MonsterStatus = "active" | "queued" | "empty";
@@ -52,7 +53,8 @@ export function ParentHome() {
       ]);
       setTasks(taskList);
       setRules(ruleList);
-      setPendingCoupons(coupons.filter((c) => !c.redeemed).length);
+      // 約定卡（許願池）有自己的提醒（過了日子才出現），這裡只算打倒怪獸的獎勵券
+      setPendingCoupons(coupons.filter((c) => !c.redeemed && c.kind !== "promise").length);
       setMonsterStatus(
         monsters.some((m) => m.status === "挑戰中")
           ? "active"
@@ -130,6 +132,8 @@ export function ParentHome() {
           />
         ) : null;
       })}
+
+      <WishNotices onChanged={refreshBadges} />
 
       <ChildChips />
 

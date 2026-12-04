@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } 
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useParentAuth } from "../../state/ParentAuthContext";
 import { useAppData } from "../../state/AppDataContext";
-import { listMonsters, listRewardCoupons } from "../../db/repository";
+import { listMonsters, listRewardCoupons, listWishes } from "../../db/repository";
 import {
   ChartIcon,
   CoinIcon,
@@ -41,14 +41,19 @@ export function ParentLayout() {
   const { selectedChildId, children } = useAppData();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const [badges, setBadges] = useState<Badges>({ coupons: 0, noMonster: false, care: 0 });
+  const [badges, setBadges] = useState<Badges>({ coupons: 0, noMonster: false, care: 0, wishes: 0 });
 
   const refreshBadges = useCallback(async () => {
-    // 連續低落提醒跟目前選哪個孩子無關；心情資料 1 分鐘內讀過就不重讀
-    const moodEntries = await loadAllMoodEntries(60_000).catch(() => []);
+    // 連續低落提醒、等待回應的願望跟目前選哪個孩子無關；心情資料 1 分鐘內讀過就不重讀
+    const childIds = new Set(children.map((c) => c.id));
+    const [moodEntries, allWishes] = await Promise.all([
+      loadAllMoodEntries(60_000).catch(() => []),
+      listWishes().catch(() => []),
+    ]);
     const care = findLowMoodAlerts(children, moodEntries).filter((a) => !isAlertAcknowledged(a)).length;
+    const wishes = allWishes.filter((w) => w.status === "等待中" && childIds.has(w.childId)).length;
     if (!selectedChildId) {
-      setBadges({ coupons: 0, noMonster: false, care });
+      setBadges({ coupons: 0, noMonster: false, care, wishes });
       return;
     }
     const [coupons, monsters] = await Promise.all([listRewardCoupons(selectedChildId), listMonsters(selectedChildId)]);
@@ -56,6 +61,7 @@ export function ParentLayout() {
       coupons: coupons.filter((c) => !c.redeemed).length,
       noMonster: !monsters.some((m) => m.status === "挑戰中"),
       care,
+      wishes,
     });
   }, [selectedChildId, children]);
 
@@ -75,8 +81,13 @@ export function ParentLayout() {
   }
 
   function badgeFor(key: BadgeKey | undefined): { text: string; label: string } | null {
-    if (key === "coupons" && badges.coupons > 0) {
-      return { text: String(badges.coupons), label: `${badges.coupons} 張待兌現` };
+    if (key === "coupons" && badges.coupons + badges.wishes > 0) {
+      const total = badges.coupons + badges.wishes;
+      const parts = [
+        badges.coupons > 0 ? `${badges.coupons} 張待兌現` : "",
+        badges.wishes > 0 ? `${badges.wishes} 個願望等回應` : "",
+      ].filter(Boolean);
+      return { text: String(total), label: parts.join("、") };
     }
     if (key === "monsters" && badges.noMonster) {
       return { text: "!", label: "場上沒有怪獸" };

@@ -112,6 +112,7 @@ export function PrizeManager() {
             <div className="prize-row-text">
               <div className="prize-row-name">
                 {p.name}
+                {p.wishId && <span className="mm-step wish">孩子的願望</span>}
                 {p.immediateRedeem && <span className="mm-step custom">隨時可換</span>}
                 {!p.active && <span className="mm-step off">已下架</span>}
               </div>

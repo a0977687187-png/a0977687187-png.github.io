@@ -55,17 +55,19 @@
 - `src/content/`：`seed.ts`（內建內容包 2.0.0：11 位英雄、22 招、1500 題；更新內容包時保留家長調過的價格、上下架和解鎖價）、`heroesSeed.ts`（含家裡版舊代號對應表）、`questionsSeed.ts`、`monsterDesigns.ts`、`heroes/`（英雄 SVG，`heroKit.tsx` 是共用的身體和姿勢）、`monsters/`（怪獸 SVG，`MonsterFace.tsx` 是共用的受傷、哭、擊倒表情）、`avatarRegistry.tsx`（角色代號對應畫法）。
 - `src/features/`：`child/`（首頁、任務、我的紀錄、每日測驗、獎品、讀書時間）、`battle/`（戰鬥頁；`battleFx.ts` 打擊感、`sfx.ts` 音效）、`heroes/`（英雄商店）、`mood/`（每日心情，見下）、`parent/`（家長模式，見下）、`setupWizard/`、`sync/SyncGate.tsx`（同步版第一次開啟時建立或加入家庭）。
 - 每日心情：`src/content/moods.ts`（6 種情緒的顏色和那 6 句話）、`features/mood/`（`MoodFlower` 花朵臉 SVG、`MoodCheckinCard` 首頁心情卡、`MoodChangeDialog` 換心情、`MoodGarden` 花園、`moodAlerts.ts` 連續低落規則和「我知道了」、`speech.ts` 唸讀、`moodPrefs.ts` 這支手機的跳過和看過說明、`moodData.ts` 家長端讀取快取）。資料在 `moodEntries`：每日打卡一天一筆，id 是「孩子 id_日期」，`changes` 記當天每次的選擇。
-- 家長模式是 3×3 分組：快速給點、關心、兌獎、任務管理、冒險、孩子管理、統計報表、設定；「關心」「兌獎」「冒險」底下再分小頁（`ParentSection.tsx`）。「關心」目前有心情週曆、關心提醒（`CarePage.tsx`），心事信箱等做心事時加；「健康」等功能做好才加。
+- 許願池：`src/content/wishCards.ts`（4 種願望、24 張圖卡、婉拒和鼓勵的常用句）、`features/wish/`（`WishArt` 圖卡和許願瓶 SVG、`MakeWishPage` 許願流程、`DrawingPad` 畫畫板、`WishPage` 許願瓶／回信／夢想牆、`WishReveal` 拆信、`WishNotices` 家長首頁提醒、`wishLogic.ts` 兌獎日到期和約定卡過期）、`features/parent/WishManager.tsx`（家長回應）。資料在 `wishes`；變成獎品、怪獸、約定卡時分別在 Prize、Monster、RewardCoupon 記 `wishId`；約定卡是 `RewardCoupon` 的 `kind: "promise"` 加 `promiseDate`（`monsterName` 寫「約定卡」，舊版程式讀到也看得懂）。
+- 家長模式是 3×3 分組：快速給點、關心、兌獎、任務管理、冒險、孩子管理、統計報表、設定；「關心」「兌獎」「冒險」底下再分小頁（`ParentSection.tsx`）。「關心」目前有心情週曆、關心提醒（`CarePage.tsx`），心事信箱等做心事時加；「兌獎」有獎勵券、獎品、許願池；「健康」等功能做好才加。
 - `src/state/`：`AppDataContext.tsx`（孩子、設定等全域狀態；啟動時跑遷移、合併內建內容包）、`ParentAuthContext.tsx`（家長 PIN）。
-- `src/styles/`：`game.css`（孩子端）、`parent.css`（家長端）、`battle.css`、`heroes.css`、`mood.css`（每日心情，孩子端和家長端都在這）。顏色變數在 `src/index.css`，共用按鈕等在 `src/App.css`。
+- `src/styles/`：`game.css`（孩子端）、`parent.css`（家長端）、`battle.css`、`heroes.css`、`mood.css`（每日心情）、`wish.css`（許願池；兩者都是孩子端和家長端放一起）。顏色變數在 `src/index.css`，共用按鈕等在 `src/App.css`。
 - `src/components/`：`GameIcons.tsx`（自繪圖示）、`KidConfirm.tsx`（孩子端確認按鈕和點數算式）、`MonsterArt`、`HeroArt`、`CouponTicket` 等共用元件。
 - PWA：`vite.config.ts`、`public/manifest.webmanifest`、`index.html`。圖示原稿在 `icon-src/`，重產圖示用 `npm install --no-save sharp && node icon-src/make-icons.mjs`。
 
-## 進度（2026-12-01）
+## 進度（2026-12-04）
 
 - 家裡版（同步、測驗、獎品、讀書時間、統計、PWA）和公司版（遊戲風介面、英雄與招式、獎勵券管理）合併後，2026-11-30 上線（家祥決定不先匯出備份）。家裡的手機重新打開後會自動轉換舊資料；還在等他核對點數、買過的英雄、怪獸、獎勵券都還在。
 - 每日心情 2026-12-01 完成：首頁心情卡、頭像小花換心情、心情小花園、家長「關心」（心情週曆、連續低落提醒）。11/30 開工前問了 10 題細節，見下面。
-- 接下來照順序做，每做完一段就上線：許願池 → 我的心事 → 健康追蹤。心事的關鍵字、危險圖卡、處理步驟和專線，以及健康的細節，做到時先出草稿給家祥看。心事做好後，寫心事時選的心情（`moodEntries` 的 source `diary`）也要算進週曆和連續低落提醒（目前只看每日打卡）。
+- 許願池 2026-12-04 完成：首頁「我的小天地 → 許願池」、許願流程、許願瓶、拆信、夢想牆、家長「兌獎 → 許願池」回應、兌獎日提醒、約定卡過期提醒。12/1 開工前問了 9 題細節，見下面。
+- 接下來照順序做，每做完一段就上線：我的心事 → 健康追蹤。我的心事做好後，首頁「我的小天地」要加進心事的入口。心事的關鍵字、危險圖卡、處理步驟和專線，以及健康的細節，做到時先出草稿給家祥看。心事做好後，寫心事時選的心情（`moodEntries` 的 source `diary`）也要算進週曆和連續低落提醒（目前只看每日打卡）。
 
 ## 2026-11-30 每日心情定案的 10 項
 
@@ -79,6 +81,20 @@
 8. 沒打卡的日子跳過不看；最近 3 次打卡都低落、而且都在 7 天內才提醒；一天換過的用最後那朵算。
 9. 不問原因。
 10. 手機內建語音唸花名和那句話，跟著設定裡的「音效」開關。
+
+## 2026-12-01 許願池定案的 9 項
+
+1. 先選種類（想要的東西、想做的事、想跟爸媽一起、長大的夢想），再挑圖卡；可以再畫畫或打字，三種一起用。
+2. 圖卡每種 6 張、共 24 張；寵物、平板時間這種常要婉拒的不放成圖卡。
+3. 平常只有「兌獎」紅點；兌獎日當天開始首頁才提醒，回應完才收起來（沒設兌獎日就有願望就提醒）。
+4. 變成獎品只能換一次（庫存 1），照兌獎日換，標「我的願望」。
+5. 變成怪獸獎勵只能放排隊中的怪獸或新增一隻，正在挑戰的那隻不能選。
+6. 約定卡一定要有日期（預設最近的週六）；過了日子沒做到，首頁提醒「做到了嗎？」，可以改日期。
+7. 婉拒理由一定要寫，有常用句；替代方案選填；孩子看到「這次先不行」。
+8. 回覆用信封，點開才看到；獎品、怪獸獎勵、約定卡有慶祝，婉拒安靜打開。
+9. 夢想回一句鼓勵，貼到夢想牆，孩子可以拿下來。
+
+另外自己定的：首頁「我的小天地」先只放許願池；孩子可以隨時收回等待中的願望（收回就刪掉）；畫畫板 8 色、粗細、橡皮擦、上一步、清空；「想跟爸媽一起」做不到也可以婉拒。
 
 ## 2026-11-25 合併時定案的 15 項
 

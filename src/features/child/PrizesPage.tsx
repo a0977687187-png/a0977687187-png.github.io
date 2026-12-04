@@ -170,6 +170,7 @@ export function PrizesPage() {
                   aria-label={`${p.name}，${cost} 點，${hint}`}
                 >
                   {p.immediateRedeem && <span className="prize-tag">隨時可換</span>}
+                  {p.wishId && <span className="prize-tag is-wish">我的願望</span>}
                   <span className="badge-circle prize-art" style={{ "--tone": "#ffb72b" } as CSSProperties} aria-hidden="true">
                     <GiftIcon />
                   </span>

@@ -1,0 +1,970 @@
+/* ===== 許願池：孩子的許願瓶、許願流程、畫畫板、回信、夢想牆；家長的回應頁和提醒 =====
+   每張願望卡用 --kind 帶入願望種類的顏色。 */
+
+/* ---------- 首頁：我的小天地 ---------- */
+.my-corner-tag {
+  margin-top: 18px;
+}
+
+.wish-banner .wish-banner-bottle {
+  flex: none;
+  width: 46px;
+  height: 58px;
+}
+
+/* 怪獸面板「擊倒獎勵」旁、獎品卡上的「我的願望」 */
+.wish-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #ff7a9c;
+  color: #fff;
+  font-size: 12px;
+  line-height: 18px;
+  vertical-align: 1px;
+}
+
+.prize-tag.is-wish {
+  right: auto;
+  left: 8px;
+  background: #ff7a9c;
+  color: #fff;
+}
+
+/* ---------- 許願池頁 ---------- */
+.wish-page {
+  gap: 16px;
+}
+
+.bottle-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 14px 16px 16px;
+  border-radius: 22px;
+  border: 3px solid var(--ink);
+  background: linear-gradient(180deg, #e2f5ff 0%, #fff7e8 100%);
+  color: var(--ink);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3);
+}
+
+.bottle-art {
+  width: 72px;
+  height: 90px;
+}
+
+.bottle-art.big {
+  width: 104px;
+  height: 130px;
+}
+
+.bottle-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bottle-title {
+  font-size: 20px;
+}
+
+.bottle-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+}
+
+.bottle-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: #fff;
+}
+
+.bottle-dot.is-full {
+  background: var(--sun);
+}
+
+.bottle-left {
+  margin-left: 4px;
+}
+
+.bottle-countdown {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.bottle-cta {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.bottle-cta svg {
+  width: 26px;
+  height: 26px;
+}
+
+.wish-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.envelope-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.envelope-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 18px;
+  border: 3px solid var(--sun);
+  background: #fff8e1;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.3);
+  animation: envelope-wiggle 2.4s ease-in-out infinite;
+}
+
+.envelope-btn:active {
+  transform: translateY(3px);
+}
+
+.envelope-art {
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+
+.envelope-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.envelope-title {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.envelope-hint {
+  font-size: 13px;
+  color: var(--sun-dark);
+}
+
+/* ---------- 願望卡（孩子和家長共用） ---------- */
+.wish-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wish-card {
+  --kind: var(--sun);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  border: 2px solid #e3eaf2;
+  border-left: 8px solid var(--kind);
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.18);
+}
+
+.wish-card-art {
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+
+.wish-card-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.wish-kind-chip {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--kind);
+  color: #fff;
+  font-size: 12px;
+  line-height: 18px;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+}
+
+.wish-card-title {
+  font-size: 18px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.wish-card-sub {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.wish-card-drawing {
+  flex: none;
+  display: block;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 2px solid #e3eaf2;
+  background: #fff;
+}
+
+button.wish-card-drawing {
+  cursor: zoom-in;
+}
+
+.wish-card-drawing img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wish-withdraw,
+.wish-kind-edit {
+  margin-top: 4px;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: var(--color-secondary);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.wish-stamp {
+  margin-top: 4px;
+  padding: 1px 9px;
+  border-radius: 8px;
+  border: 2px solid #1f9e6e;
+  color: #1f9e6e;
+  font-size: 13px;
+}
+
+/* ---------- 夢想牆 ---------- */
+.dream-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dream-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 10px 8px;
+  border-radius: 18px;
+  border: 3px solid #b7aefc;
+  background: linear-gradient(180deg, #f1eeff 0%, #fff 100%);
+  color: var(--ink);
+  text-align: center;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+}
+
+.dream-star {
+  width: 40px;
+  height: 40px;
+}
+
+.dream-title {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.dream-sub {
+  font-size: 13px;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.dream-reply {
+  font-size: 14px;
+  color: #4636b0;
+  overflow-wrap: anywhere;
+}
+
+.dream-unpin {
+  margin-top: 2px;
+  padding: 6px 8px;
+  border: none;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* ---------- 拆信 ---------- */
+.wish-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 101;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.wish-reveal-wish {
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: var(--ink-soft);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.wish-reveal-pop {
+  animation: reveal-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.wish-reveal .btn-row {
+  width: 100%;
+}
+
+/* ---------- 許願流程 ---------- */
+.make-wish .section-title {
+  margin-bottom: 4px;
+}
+
+.wish-kind-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.wish-kind-btn {
+  --kind: var(--sun);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 150px;
+  padding: 14px 8px;
+  border-radius: 22px;
+  border: 3px solid transparent;
+  background: linear-gradient(180deg, var(--night-700) 0%, #163447 100%);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3);
+}
+
+.wish-kind-btn.is-on {
+  border-color: var(--kind);
+}
+
+.wish-kind-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+.wish-kind-name {
+  font-size: 18px;
+}
+
+.wish-kind-hint {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.wish-card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.wish-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 4px 8px;
+  border-radius: 18px;
+  border: 3px solid transparent;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+}
+
+.wish-pick.is-on {
+  border-color: var(--sun);
+  background: #fff8e1;
+  box-shadow: 0 4px 0 var(--sun-dark);
+}
+
+.wish-pick:active {
+  transform: translateY(3px);
+}
+
+.wish-pick-art {
+  width: 100%;
+  max-width: 58px;
+  aspect-ratio: 1;
+}
+
+.wish-pick-name {
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.wish-extra {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.wish-extra-btn {
+  min-height: 48px;
+  border-radius: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  background: var(--night-700);
+  color: #fff;
+  font-size: 17px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+}
+
+.wish-extra-btn.is-on {
+  border-color: var(--sun);
+}
+
+.wish-drawing-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wish-drawing-preview img {
+  width: 96px;
+  height: 96px;
+  border-radius: 14px;
+  border: 3px solid #fff;
+  background: #fff;
+}
+
+.wish-drawing-preview .wish-withdraw {
+  color: #9fd2ff;
+}
+
+.wish-type {
+  position: relative;
+  display: block;
+}
+
+.wish-type textarea {
+  resize: none;
+  padding-bottom: 22px;
+}
+
+.wish-type-count {
+  position: absolute;
+  right: 12px;
+  bottom: 6px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.wish-next {
+  margin-top: 6px;
+}
+
+.wish-next-hint {
+  text-align: center;
+}
+
+.wish-notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 4px 0;
+  font-size: 17px;
+  color: #ffd6e0;
+}
+
+.wish-notice-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.wish-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-top: 20px;
+  text-align: center;
+}
+
+.wish-done-bottle {
+  position: relative;
+  animation: bottle-bounce 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) 0.5s both;
+}
+
+/* 一顆星星從上面飛進瓶子 */
+.wish-done-star {
+  position: absolute;
+  left: 50%;
+  top: -10px;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6c2 0%, #ffc93a 55%, transparent 70%);
+  animation: star-drop 0.7s ease-in both;
+}
+
+/* ---------- 畫畫板 ---------- */
+.drawing-pad {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.drawing-canvas-wrap {
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 3px solid var(--ink);
+  background: #fff;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.3);
+}
+
+.drawing-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.drawing-colors {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.drawing-color {
+  justify-self: center;
+  width: 100%;
+  max-width: 40px;
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+}
+
+.drawing-color.is-on {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px var(--sun);
+  transform: scale(1.08);
+}
+
+.drawing-tools {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.drawing-tool {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 2px;
+  white-space: nowrap;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  background: var(--night-700);
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.drawing-tool.is-on {
+  border-color: var(--sun);
+  background: #2b4d63;
+}
+
+.drawing-tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.drawing-dot {
+  display: inline-block;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.drawing-dot.thin {
+  width: 6px;
+  height: 6px;
+}
+
+.drawing-dot.thick {
+  width: 13px;
+  height: 13px;
+}
+
+@media (max-width: 350px) {
+  .drawing-tools {
+    gap: 4px;
+  }
+
+  .drawing-tool {
+    gap: 3px;
+    font-size: 13px;
+  }
+}
+
+/* ---------- 獎勵券匣：約定卡 ---------- */
+.ticket.is-promise .ticket-stub {
+  background: linear-gradient(160deg, #ffc1d3 0%, #ff7a9c 100%);
+}
+
+.ticket.is-promise .ticket-kicker {
+  color: #d9466f;
+}
+
+.ticket.is-promise .ticket-status {
+  background: #ff7a9c;
+  color: #fff;
+  box-shadow: 0 2px 0 #c43c63;
+}
+
+.ticket-note {
+  margin-top: 2px;
+  font-size: 13px;
+  color: #d9466f;
+}
+
+.ticket-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ticket-actions .ticket-action {
+  margin-top: 8px;
+}
+
+/* ---------- 家長：許願池回應頁 ---------- */
+.mm-step.wish {
+  background: #ff7a9c;
+}
+
+.wish-admin {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wish-admin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.wish-admin-name {
+  font-size: 17px;
+}
+
+.wish-admin-date {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.wish-admin .wish-card {
+  box-shadow: none;
+}
+
+.wish-admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wish-admin-actions > * {
+  flex: 1 0 auto;
+}
+
+.wish-done-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.wish-done-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wish-done-text b {
+  font-weight: normal;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.wish-done-text small {
+  font-size: 13px;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.wish-outcome {
+  flex: none;
+  white-space: nowrap;
+}
+
+.wish-kind-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.wish-kind-option {
+  --kind: var(--sun);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  border: 2px solid #e3eaf2;
+  background: #fff;
+  color: var(--ink);
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wish-kind-option.is-on {
+  border-color: var(--kind);
+  background: #fff8e1;
+}
+
+.wish-kind-option-art {
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+
+.wish-zoom {
+  width: 100%;
+  max-width: 320px;
+  align-self: center;
+  border-radius: 16px;
+  border: 2px solid #e3eaf2;
+}
+
+.wish-respond-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: #f1f5f9;
+  font-size: 15px;
+}
+
+.wish-respond-head b {
+  font-weight: normal;
+  color: var(--ink);
+}
+
+.wish-respond-note {
+  margin: 0;
+}
+
+.wish-estimate {
+  margin: 0;
+}
+
+.wish-swap {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #fff5dc;
+  overflow-wrap: anywhere;
+}
+
+.wish-monster-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wish-monster-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 2px solid #e3eaf2;
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wish-monster-option.is-on {
+  border-color: var(--sun);
+  background: #fff8e1;
+}
+
+.wish-monster-art {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 46px;
+}
+
+.wish-monster-art.is-new {
+  border-radius: 12px;
+  border: 2px dashed #b9c7d6;
+  color: var(--ink-soft);
+  font-size: 26px;
+}
+
+.wish-monster-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wish-monster-text b {
+  font-weight: normal;
+  font-size: 16px;
+}
+
+.wish-monster-text small {
+  font-size: 13px;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+/* 白底對話框裡的常用句按鈕 */
+.phrase-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip-btn.phrase-chip {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-color: #d7e3ee;
+  background: #f1f5f9;
+  color: var(--ink);
+  font-size: 14px;
+  box-shadow: 0 2px 0 #d7e3ee;
+}
+
+.wish-notice-actions {
+  width: 100%;
+}
+
+.wish-notice-actions .primary-btn {
+  margin-left: 0;
+}
+
+/* ---------- 動畫 ---------- */
+@keyframes envelope-wiggle {
+  0%,
+  88%,
+  100% {
+    transform: rotate(0);
+  }
+  92% {
+    transform: rotate(-1.5deg);
+  }
+  96% {
+    transform: rotate(1.5deg);
+  }
+}
+
+@keyframes reveal-pop {
+  from {
+    transform: scale(0.3) rotate(-12deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes star-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-60px) scale(1.4);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(70px) scale(0.6);
+  }
+}
+
+@keyframes bottle-bounce {
+  0% {
+    transform: none;
+  }
+  40% {
+    transform: scale(1.08, 0.94);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .envelope-btn,
+  .wish-reveal-pop,
+  .wish-done-bottle,
+  .wish-done-star {
+    animation: none !important;
+  }
+}

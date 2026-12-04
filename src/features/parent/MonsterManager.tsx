@@ -74,9 +74,12 @@ interface MonsterFormProps {
   willQueue: boolean; // 新增時場上已經有怪獸 → 排進關卡
   onCancel: () => void;
   onSave: (draft: MonsterDraft) => Promise<void>;
+  /** 新增時預先填好的擊倒獎勵（許願池：把願望變成怪獸獎勵） */
+  initialReward?: string;
 }
 
-function MonsterForm({ monster, dailyDefault, willQueue, onCancel, onSave }: MonsterFormProps) {
+/** 新增／編輯怪獸的表單（怪獸管理、許願池「新增一隻怪獸」共用） */
+export function MonsterForm({ monster, dailyDefault, willQueue, onCancel, onSave, initialReward }: MonsterFormProps) {
   const first = MONSTER_DESIGNS[0];
   const [avatar, setAvatar] = useState(monster?.avatar ?? first.avatar);
   const [designId, setDesignId] = useState<string | undefined>(monster ? inferDesignId(monster) : first.designId);
@@ -85,7 +88,7 @@ function MonsterForm({ monster, dailyDefault, willQueue, onCancel, onSave }: Mon
   const [nameTouched, setNameTouched] = useState(monster !== null);
   const [hpText, setHpText] = useState(String(monster?.maxHp ?? 20));
   const [costText, setCostText] = useState(String(monster?.costPerAttack ?? 5));
-  const [reward, setReward] = useState(monster?.reward ?? "");
+  const [reward, setReward] = useState(monster?.reward ?? initialReward ?? "");
   const [dailyText, setDailyText] = useState(String(dailyDefault));
   const [photoBusy, setPhotoBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);

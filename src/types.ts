@@ -73,6 +73,7 @@ export interface Monster {
   currentHp: number;
   defeatedAt?: string;
   createdAt: string;
+  wishId?: string; // 獎勵來自孩子的願望（許願池）：首頁獎勵旁邊標「我的願望」
 }
 
 export interface Hero {
@@ -123,6 +124,7 @@ export interface Prize {
   stock?: number;
   active: boolean;
   immediateRedeem?: boolean; // true = 不受每週固定兌獎日限制，隨時可兌換
+  wishId?: string; // 由孩子的願望變成的獎品：獎品卡上標「我的願望」
 }
 
 export interface Question {
@@ -139,12 +141,42 @@ export interface Question {
 export interface RewardCoupon {
   id: string;
   childId: string;
+  /** 約定卡沒有怪獸：monsterId 是空字串、monsterName 是「約定卡」（舊版程式讀到也還看得懂） */
   monsterId: string;
   monsterName: string;
-  reward: string;
-  redeemed: boolean;
-  redeemedAt?: string; // 家長標記「已兌現」的時間
+  reward: string; // 約定卡：要一起做的事
+  redeemed: boolean; // 約定卡：已經做到了
+  redeemedAt?: string; // 家長標記「已兌現」（約定卡：做到了）的時間
   createdAt: string;
+  /** 沒有這欄＝打倒怪獸的獎勵券（合併前的資料都是）；promise＝許願池的約定卡 */
+  kind?: "monster" | "promise";
+  promiseDate?: string; // 約定卡：約好哪一天（YYYY-MM-DD）
+  wishId?: string; // 來自哪個願望
+}
+
+/** 許願池（規劃書＋2026-12-01 定案）的 4 種願望 */
+export type WishKind = "想要的東西" | "想做的事" | "想跟爸媽一起" | "長大的夢想";
+
+/** 等待中＝還在許願瓶裡；其他是爸媽回應的結果（夢想的回應是「鼓勵」） */
+export type WishStatus = "等待中" | "獎品" | "怪獸獎勵" | "約定" | "鼓勵" | "婉拒";
+
+export interface Wish {
+  id: string;
+  childId: string;
+  kind: WishKind; // 孩子選的種類，家長回應前可以改
+  cardId?: string; // 選的圖卡（content/wishCards.ts）
+  text?: string; // 打字補充
+  drawing?: string; // 畫畫（縮小後的圖片 data URL）
+  status: WishStatus;
+  createdAt: string;
+  respondedAt?: string;
+  reply?: string; // 爸媽的話：婉拒的理由、夢想的鼓勵
+  alternative?: string; // 婉拒時的替代方案
+  prizeId?: string;
+  monsterId?: string;
+  couponId?: string; // 約定卡
+  seenAt?: string; // 孩子拆開回信的時間；有回應但還沒拆＝許願池亮紅點
+  onWall?: boolean; // 夢想牆上（回了鼓勵後貼上；孩子拿下來就變 false）
 }
 
 export interface QuizAttempt {
